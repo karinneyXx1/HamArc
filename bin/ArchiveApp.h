@@ -7,23 +7,17 @@ namespace hamarc {
 
 class ArchiveApp {
  public:
-  /// Точка входа для приложения: парсит аргументы и выполняет операцию.
-  static int run(int argc, char* argv[]);
+  static int Run(int argc, char* argv[]);
 
  private:
-  /// Внутренний запуск по уже распарсенным опциям.
-  static int runWithOptions(const ProgramOptions& opts);
+  static int RunWithOptions(const ProgramOptions& opts);
 
-  /// Выполнить конкретную операцию и вернуть ArchiveError.
-  static ArchiveError executeOperation(const ProgramOptions& opts);
+  static ArchiveError ExecuteOperation(const ProgramOptions& opts);
 
-  /// Печать человекочитаемого сообщения об ошибке.
-  static void printError(ArchiveError err);
+  static void PrintError(ArchiveError err);
 
-  /// Печать статистики восстановления ошибок (для Extract / CheckArchive).
-  static void printRecoveryStats(const Archive::RecoveryStats& stats);
+  static void PrintRecoveryStats(const Archive::RecoveryStats& stats);
 
-  /// Преобразование ArchiveError в строку (без вывода).
-  static const char* archiveErrorToString(ArchiveError err);
+  static const char* ArchiveErrorToString(ArchiveError err);
 };
 }  // namespace hamarc

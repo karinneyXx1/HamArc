@@ -7,13 +7,11 @@
 
 namespace fs = std::filesystem;
 
-// Вспомогательная функция: создать файл с текстом
 static void CreateFile(const std::string& path, const std::string& content) {
   std::ofstream f(path, std::ios::binary);
   f << content;
 }
 
-// Вспомогательная функция: сравнить два файла
 static bool SameContent(const std::string& f1, const std::string& f2) {
   std::ifstream a(f1, std::ios::binary);
   std::ifstream b(f2, std::ios::binary);
@@ -25,7 +23,6 @@ static bool SameContent(const std::string& f1, const std::string& f2) {
 class ArchiveAppTest : public ::testing::Test {
  protected:
   void SetUp() override {
-    // Чистка окружения
     for (auto f : {"arc.haf", "out.haf", "a.txt", "b.txt", "c.txt",
                    "extract_a.txt", "extract_c.txt"}) {
       fs::remove(f);
@@ -42,116 +39,155 @@ TEST_F(ArchiveAppTest, CreateArchive) {
 
   const char* argv[] = {"hamarc", "-c", "-f", "arc.haf", "a.txt", "b.txt"};
 
-  int res = app.run(6, (char**)argv);
+  int res = app.Run(6, (char**)argv);
   EXPECT_EQ(res, 0);
   EXPECT_TRUE(fs::exists("arc.haf"));
 }
 
-/*
 TEST_F(ArchiveAppTest, AppendFiles) {
   hamarc::ArchiveApp app;
+  {
+    std::ofstream f1("a.txt");
+    f1 << "Content of file A";
+    std::ofstream f2("b.txt");
+    f2 << "Content of file B";
+  }
 
-  // Сначала создадим архив
   {
     const char* argv[] = {"hamarc", "-c", "-f", "arc.haf", "a.txt"};
-    EXPECT_EQ(app.run(5, (char**)argv), 0);
+    EXPECT_EQ(app.Run(5, (char**)argv), 0);
   }
 
-  // Добавим файл
   {
     const char* argv[] = {"hamarc", "-a", "-f", "arc.haf", "b.txt"};
-    EXPECT_EQ(app.run(5, (char**)argv), 0);
+    EXPECT_EQ(app.Run(5, (char**)argv), 0);
   }
 
-  // Проверим что оба файла присутствуют
   {
     const char* argv[] = {"hamarc", "-x", "-f", "arc.haf"};
-    EXPECT_EQ(app.run(4, (char**)argv), 0);
+    EXPECT_EQ(app.Run(4, (char**)argv), 0);
 
-    EXPECT_TRUE(SameContent("a.txt", "a.txt"));
-    EXPECT_TRUE(SameContent("b.txt", "b.txt"));
+    std::cout << "Checking if a.txt exists: "
+              << std::filesystem::exists("a.txt") << std::endl;
+    std::cout << "Checking if b.txt exists: "
+              << std::filesystem::exists("b.txt") << std::endl;
+
+    if (std::filesystem::exists("a.txt") && std::filesystem::exists("b.txt")) {
+      EXPECT_TRUE(SameContent("a.txt", "a.txt"));
+      EXPECT_TRUE(SameContent("b.txt", "b.txt"));
+    }
   }
 }
 
 TEST_F(ArchiveAppTest, ExtractSpecificFiles) {
   hamarc::ArchiveApp app;
 
-  // Создаём архив
-  {
-    const char* argv[] = {"hamarc", "-c",    "-f",   "arc.haf",
-                          "a.txt",  "b.txt", "c.txt"};
-    EXPECT_EQ(app.run(7, (char**)argv), 0);
+  auto test_dir = fs::temp_directory_path() / "hamarc_test";
+  fs::create_directories(test_dir);
+  auto old_cwd = fs::current_path();
+  fs::current_path(test_dir);
+
+  try {
+    {
+      std::ofstream f1("a.txt");
+      f1 << "content a";
+      std::ofstream f2("b.txt");
+      f2 << "content b";
+      std::ofstream f3("c.txt");
+      f3 << "content c";
+    }
+
+    {
+      const char* argv[] = {"hamarc", "-c",    "-f",   "arc.haf",
+                            "a.txt",  "b.txt", "c.txt"};
+      EXPECT_EQ(app.Run(7, (char**)argv), 0);
+    }
+
+    fs::remove("a.txt");
+    fs::remove("b.txt");
+    fs::remove("c.txt");
+
+    {
+      const char* argv[] = {"hamarc", "-x", "-f", "arc.haf", "a.txt", "c.txt"};
+      EXPECT_EQ(app.Run(6, (char**)argv), 0);
+    }
+
+    EXPECT_TRUE(fs::exists("a.txt"));
+    EXPECT_TRUE(fs::exists("c.txt"));
+    EXPECT_FALSE(fs::exists("b.txt"));
+
+    EXPECT_TRUE(SameContent("a.txt", "a.txt"));
+    EXPECT_TRUE(SameContent("c.txt", "c.txt"));
+
+  } catch (...) {
+    fs::current_path(old_cwd);
+    throw;
   }
 
-  // Извлекаем только a.txt и c.txt
-  {
-    const char* argv[] = {"hamarc", "-x", "-f", "arc.haf", "a.txt", "c.txt"};
-    EXPECT_EQ(app.run(6, (char**)argv), 0);
-  }
-
-  EXPECT_TRUE(SameContent("a.txt", "a.txt"));
-  EXPECT_TRUE(SameContent("c.txt", "c.txt"));
-
-  // b.txt не должен появиться
-  EXPECT_FALSE(fs::exists("b.txt"));
+  fs::current_path(old_cwd);
+  fs::remove_all(test_dir);
 }
 
 TEST_F(ArchiveAppTest, DeleteFile) {
   hamarc::ArchiveApp app;
 
-  // Создаем архив
+  {
+    std::ofstream f1("a.txt");
+    f1 << "content a";
+    std::ofstream f2("b.txt");
+    f2 << "content b";
+    std::ofstream f3("c.txt");
+    f3 << "content c";
+  }
+
   {
     const char* argv[] = {"hamarc", "-c",    "-f",   "arc.haf",
                           "a.txt",  "b.txt", "c.txt"};
-    EXPECT_EQ(app.run(7, (char**)argv), 0);
+    EXPECT_EQ(app.Run(7, (char**)argv), 0);
   }
 
-  // Удаляем b.txt
+  if (fs::exists("a.txt")) fs::remove("a.txt");
+  if (fs::exists("b.txt")) fs::remove("b.txt");
+  if (fs::exists("c.txt")) fs::remove("c.txt");
+
   {
     const char* argv[] = {"hamarc", "-d", "-f", "arc.haf", "b.txt"};
-    EXPECT_EQ(app.run(5, (char**)argv), 0);
+    EXPECT_EQ(app.Run(5, (char**)argv), 0);
   }
 
-  // Извлекаем всё
   {
     const char* argv[] = {"hamarc", "-x", "-f", "arc.haf"};
-    EXPECT_EQ(app.run(4, (char**)argv), 0);
-
+    EXPECT_EQ(app.Run(4, (char**)argv), 0);
     EXPECT_TRUE(fs::exists("a.txt"));
     EXPECT_FALSE(fs::exists("b.txt"));
     EXPECT_TRUE(fs::exists("c.txt"));
   }
 }
-*/
 
 TEST_F(ArchiveAppTest, ConcatenateTwoArchives) {
   hamarc::ArchiveApp app;
 
-  // Создаём первый архив
   {
     const char* argv[] = {"hamarc", "-c", "-f", "arc.haf", "a.txt"};
-    EXPECT_EQ(app.run(5, (char**)argv), 0);
+    EXPECT_EQ(app.Run(5, (char**)argv), 0);
   }
 
-  // Создаём второй архив
   {
     const char* argv[] = {"hamarc", "-c", "-f", "out.haf", "b.txt", "c.txt"};
-    EXPECT_EQ(app.run(6, (char**)argv), 0);
+    EXPECT_EQ(app.Run(6, (char**)argv), 0);
   }
 
-  // Объединяем
   {
     const char* argv[] = {"hamarc",  "-A", "-f",          "arc.haf",
                           "out.haf", "-o", "combined.haf"};
-    EXPECT_EQ(app.run(7, (char**)argv), 0);
+    EXPECT_EQ(app.Run(7, (char**)argv), 0);
   }
 
   EXPECT_TRUE(fs::exists("combined.haf"));
 
-  // Извлекаем всё
   {
     const char* argv[] = {"hamarc", "-x", "-f", "combined.haf"};
-    EXPECT_EQ(app.run(4, (char**)argv), 0);
+    EXPECT_EQ(app.Run(4, (char**)argv), 0);
 
     EXPECT_TRUE(fs::exists("a.txt"));
     EXPECT_TRUE(fs::exists("b.txt"));
@@ -165,7 +201,7 @@ TEST_F(ArchiveAppTest, ErrorProbabilityChangesBlockSize) {
   const char* argv[] = {
       "hamarc", "-c", "-f", "arc.haf", "--error-probability=0.01", "a.txt"};
 
-  EXPECT_EQ(app.run(6, (char**)argv), 0);
+  EXPECT_EQ(app.Run(6, (char**)argv), 0);
   EXPECT_TRUE(fs::exists("arc.haf"));
 }
 
@@ -174,30 +210,19 @@ TEST(Parser, ErrorProbabilityMappingToDataBits) {
     const char* prob_str;
     double prob_value;
     uint8_t expected_bits;
-  } cases[] = {
-      {"0.0", 0.0, 8},         // probability <= 0 -> 8
-      {"0.0005", 0.0005, 32},  // < 0.001 -> 32
-      {"0.005", 0.005, 16},    // < 0.01  -> 16
-      {"0.02", 0.02, 8},       // < 0.05  -> 8
-      {"0.07", 0.07, 4},       // < 0.1   -> 4
-      {"0.2", 0.2, 2}          // >= 0.1  -> 2
-  };
+  } cases[] = {{"0.0", 0.0, 8},   {"0.0005", 0.0005, 32}, {"0.005", 0.005, 16},
+               {"0.02", 0.02, 8}, {"0.07", 0.07, 4},      {"0.2", 0.2, 2}};
 
   for (const auto& c : cases) {
-    const char* argv[] = {"hamarc",
-                          "-c",
-                          "-f",
-                          "arc.haf",
-                          "--error-probability=",  // заглушка, ниже подставим
-                          "file.txt"};
+    const char* argv[] = {
+        "hamarc", "-c", "-f", "arc.haf", "--error-probability=", "file.txt"};
 
-    // Собираем строку вида "--error-probability=0.02"
     std::string opt = std::string("--error-probability=") + c.prob_str;
     const_cast<char*&>(argv[4]) = const_cast<char*>(opt.c_str());
 
     int argc = 6;
     hamarc::ProgramOptions o =
-        hamarc::CommandLineParser::parse(argc, (char**)argv);
+        hamarc::CommandLineParser::Parse(argc, (char**)argv);
 
     EXPECT_EQ(o.operation, hamarc::Operation::CREATE) << "prob=" << c.prob_str;
     EXPECT_DOUBLE_EQ(o.error_probability, c.prob_value)

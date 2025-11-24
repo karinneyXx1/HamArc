@@ -36,14 +36,14 @@ class HammingEncoderTest : public ::testing::Test {
 
 TEST_F(HammingEncoderTest, ConstructorAndParameters) {
   HammingEncoder encoder(4, true);
-  EXPECT_EQ(encoder.getDataBits(), 4);
-  EXPECT_EQ(encoder.getParityBits(), 3);
-  EXPECT_EQ(encoder.getCodeBits(), 8);
+  EXPECT_EQ(encoder.GetDataBits(), 4);
+  EXPECT_EQ(encoder.GetParityBits(), 3);
+  EXPECT_EQ(encoder.GetCodeBits(), 8);
 
   HammingEncoder encoder2(4, false);
-  EXPECT_EQ(encoder2.getDataBits(), 4);
-  EXPECT_EQ(encoder2.getParityBits(), 3);
-  EXPECT_EQ(encoder2.getCodeBits(), 7);
+  EXPECT_EQ(encoder2.GetDataBits(), 4);
+  EXPECT_EQ(encoder2.GetParityBits(), 3);
+  EXPECT_EQ(encoder2.GetCodeBits(), 7);
 }
 
 TEST_F(HammingEncoderTest, ConstructorExceptions) {
@@ -54,22 +54,22 @@ TEST_F(HammingEncoderTest, EncodeDecodeExceptions) {
   HammingEncoder encoder(4, true);
   std::vector<bool> wrongSizeData = {true, false, true};
 
-  EXPECT_THROW(encoder.encode(wrongSizeData), std::invalid_argument);
+  EXPECT_THROW(encoder.Encode(wrongSizeData), std::invalid_argument);
 
   std::vector<bool> wrongSizeCode = {true, false, true, false,
                                      true, false, true};
-  EXPECT_THROW(encoder.decode(wrongSizeCode), std::invalid_argument);
+  EXPECT_THROW(encoder.Decode(wrongSizeCode), std::invalid_argument);
 }
 
 TEST_F(HammingEncoderTest, EncodeDecodeNoErrorsSECDED) {
   HammingEncoder encoder(4, true);
 
   std::vector<bool> data = {true, false, true, false};
-  auto encoded = encoder.encode(data);
+  auto encoded = encoder.Encode(data);
 
-  EXPECT_EQ(encoded.size(), encoder.getCodeBits());
+  EXPECT_EQ(encoded.size(), encoder.GetCodeBits());
 
-  auto [decoded, success] = encoder.decode(encoded);
+  auto [decoded, success] = encoder.Decode(encoded);
 
   EXPECT_TRUE(success);
   expectVectorsEqual(data, decoded);
@@ -79,11 +79,11 @@ TEST_F(HammingEncoderTest, EncodeDecodeNoErrorsNoSECDED) {
   HammingEncoder encoder(4, false);
 
   std::vector<bool> data = {false, true, false, true};
-  auto encoded = encoder.encode(data);
+  auto encoded = encoder.Encode(data);
 
-  EXPECT_EQ(encoded.size(), encoder.getCodeBits());
+  EXPECT_EQ(encoded.size(), encoder.GetCodeBits());
 
-  auto [decoded, success] = encoder.decode(encoded);
+  auto [decoded, success] = encoder.Decode(encoded);
 
   EXPECT_TRUE(success);
   expectVectorsEqual(data, decoded);
@@ -93,13 +93,13 @@ TEST_F(HammingEncoderTest, SingleErrorCorrectionNoSECDED) {
   HammingEncoder encoder(4, false);
 
   std::vector<bool> data = {true, false, true, true};
-  auto encoded = encoder.encode(data);
+  auto encoded = encoder.Encode(data);
 
   for (size_t i = 0; i < encoded.size(); ++i) {
     auto corrupted = encoded;
     corrupted[i] = !corrupted[i];
 
-    auto [decoded, success] = encoder.decode(corrupted);
+    auto [decoded, success] = encoder.Decode(corrupted);
 
     EXPECT_TRUE(success) << "bit " << i;
     expectVectorsEqual(data, decoded);
@@ -110,13 +110,13 @@ TEST_F(HammingEncoderTest, AllSingleBitErrorsSECDED) {
   HammingEncoder encoder(4, true);
 
   std::vector<bool> data = {true, false, true, true};
-  auto encoded = encoder.encode(data);
+  auto encoded = encoder.Encode(data);
 
   for (size_t i = 0; i < encoded.size(); ++i) {
     auto corrupted = encoded;
     corrupted[i] = !corrupted[i];
 
-    auto [decoded, success] = encoder.decode(corrupted);
+    auto [decoded, success] = encoder.Decode(corrupted);
 
     EXPECT_TRUE(success) << "bit " << i;
     expectVectorsEqual(data, decoded);
@@ -130,12 +130,12 @@ TEST_F(HammingEncoderTest, SingleErrorForDifferentDataSizesSECDED) {
     HammingEncoder encoder(size, true);
     auto data = generateRandomData(size);
 
-    auto encoded = encoder.encode(data);
+    auto encoded = encoder.Encode(data);
     for (size_t bit = 0; bit < encoded.size(); ++bit) {
       auto corrupted = encoded;
       corrupted[bit] = !corrupted[bit];
 
-      auto [decoded, success] = encoder.decode(corrupted);
+      auto [decoded, success] = encoder.Decode(corrupted);
 
       EXPECT_TRUE(success) << "Failed for size=" << (int)size << " bit=" << bit;
       expectVectorsEqual(data, decoded);
@@ -144,34 +144,28 @@ TEST_F(HammingEncoderTest, SingleErrorForDifferentDataSizesSECDED) {
 }
 
 TEST_F(HammingEncoderTest, DoubleErrorDetectionSECDED_FullAndRandom) {
-  // k = small → full check
   std::vector<uint8_t> smallK = {1, 2, 4};
 
   for (uint8_t k : smallK) {
     HammingEncoder encoder(k, true);
     auto data = generateRandomData(k);
 
-    auto encoded = encoder.encode(data);
+    auto encoded = encoder.Encode(data);
     size_t n = encoded.size();
 
-    // Полный перебор i < j
     for (size_t i = 0; i < n; i++) {
       for (size_t j = i + 1; j < n; j++) {
         auto corrupted = encoded;
         corrupted[i] = !corrupted[i];
         corrupted[j] = !corrupted[j];
 
-        auto [decoded, success] = encoder.decode(corrupted);
+        auto [decoded, success] = encoder.Decode(corrupted);
 
         EXPECT_FALSE(success) << "double error not detected for k=" << (int)k
                               << " bits: (" << i << "," << j << ")";
       }
     }
   }
-
-  // ------------------------------------------------------------------
-  // k = medium → random pairs, чтобы не было O(n²) нагрузки
-  // ------------------------------------------------------------------
 
   std::vector<uint8_t> mediumK = {8, 11, 16};
 
@@ -182,7 +176,7 @@ TEST_F(HammingEncoderTest, DoubleErrorDetectionSECDED_FullAndRandom) {
     HammingEncoder encoder(k, true);
     auto data = generateRandomData(k);
 
-    auto encoded = encoder.encode(data);
+    auto encoded = encoder.Encode(data);
     size_t n = encoded.size();
 
     std::uniform_int_distribution<size_t> dist(0, n - 1);
@@ -200,7 +194,7 @@ TEST_F(HammingEncoderTest, DoubleErrorDetectionSECDED_FullAndRandom) {
       corrupted[i] = !corrupted[i];
       corrupted[j] = !corrupted[j];
 
-      auto [decoded, success] = encoder.decode(corrupted);
+      auto [decoded, success] = encoder.Decode(corrupted);
 
       EXPECT_FALSE(success)
           << "random double error not detected for k=" << (int)k << " bits: ("
@@ -213,12 +207,12 @@ TEST_F(HammingEncoderTest, GlobalParityBitError) {
   HammingEncoder encoder(4, true);
 
   std::vector<bool> data = {true, true, false, false};
-  auto encoded = encoder.encode(data);
+  auto encoded = encoder.Encode(data);
 
   auto corrupted = encoded;
   corrupted[corrupted.size() - 1] = !corrupted[corrupted.size() - 1];
 
-  auto [decoded, success] = encoder.decode(corrupted);
+  auto [decoded, success] = encoder.Decode(corrupted);
 
   EXPECT_TRUE(success);
   expectVectorsEqual(data, decoded);
@@ -231,8 +225,8 @@ TEST_F(HammingEncoderTest, DifferentDataSizes) {
     HammingEncoder encoder(size, true);
     auto data = generateRandomData(size);
 
-    auto encoded = encoder.encode(data);
-    auto [decoded, success] = encoder.decode(encoded);
+    auto encoded = encoder.Encode(data);
+    auto [decoded, success] = encoder.Decode(encoded);
 
     EXPECT_TRUE(success) << "Failed for data size: " << static_cast<int>(size);
     expectVectorsEqual(data, decoded);
@@ -245,8 +239,8 @@ TEST_F(HammingEncoderTest, MultipleRandomTests) {
 
   for (int i = 0; i < NUM_TESTS; i++) {
     auto data = generateRandomData(8);
-    auto encoded = encoder.encode(data);
-    auto [decoded, success] = encoder.decode(encoded);
+    auto encoded = encoder.Encode(data);
+    auto [decoded, success] = encoder.Decode(encoded);
 
     EXPECT_TRUE(success);
     expectVectorsEqual(data, decoded);
@@ -257,7 +251,7 @@ TEST_F(HammingEncoderTest, InformationBitsPositions) {
   HammingEncoder encoder(4, false);
 
   std::vector<bool> data = {true, false, true, false};
-  auto encoded = encoder.encode(data);
+  auto encoded = encoder.Encode(data);
   std::vector<size_t> infoPositions = {3, 5, 6, 7};
 
   for (size_t i = 0; i < infoPositions.size(); i++) {
@@ -271,11 +265,11 @@ TEST_F(HammingEncoderTest, MinimumDataSize) {
   HammingEncoder encoder(1, true);
 
   std::vector<bool> data = {true};
-  auto encoded = encoder.encode(data);
+  auto encoded = encoder.Encode(data);
 
   EXPECT_EQ(encoded.size(), 4);
 
-  auto [decoded, success] = encoder.decode(encoded);
+  auto [decoded, success] = encoder.Decode(encoded);
 
   EXPECT_TRUE(success);
   expectVectorsEqual(data, decoded);
@@ -285,11 +279,11 @@ TEST_F(HammingEncoderTest, KnownValues) {
   HammingEncoder encoder(4, false);
 
   std::vector<bool> data = {true, true, false, true};
-  auto encoded = encoder.encode(data);
+  auto encoded = encoder.Encode(data);
 
   EXPECT_EQ(encoded.size(), 7);
 
-  auto [decoded, success] = encoder.decode(encoded);
+  auto [decoded, success] = encoder.Decode(encoded);
 
   EXPECT_TRUE(success);
   expectVectorsEqual(data, decoded);
@@ -299,12 +293,12 @@ TEST_F(HammingEncoderTest, ParityBitError) {
   HammingEncoder encoder(4, true);
 
   std::vector<bool> data = {false, false, true, true};
-  auto encoded = encoder.encode(data);
+  auto encoded = encoder.Encode(data);
 
   auto corrupted = encoded;
   corrupted[0] = !corrupted[0];
 
-  auto [decoded, success] = encoder.decode(corrupted);
+  auto [decoded, success] = encoder.Decode(corrupted);
 
   EXPECT_TRUE(success);
   expectVectorsEqual(data, decoded);
@@ -322,13 +316,12 @@ TEST_F(HammingEncoderTest, ParityAndCodeBitsForVariousK) {
     HammingEncoder encNoSec(c.k, false);
     HammingEncoder encSec(c.k, true);
 
-    EXPECT_EQ(encNoSec.getParityBits(), c.expectedR);
-    EXPECT_EQ(encNoSec.getCodeBits(), c.expectedNNoSecded);
-    EXPECT_EQ(encSec.getCodeBits(), c.expectedNNoSecded + 1);
+    EXPECT_EQ(encNoSec.GetParityBits(), c.expectedR);
+    EXPECT_EQ(encNoSec.GetCodeBits(), c.expectedNNoSecded);
+    EXPECT_EQ(encSec.GetCodeBits(), c.expectedNNoSecded + 1);
   }
 }
 
-// =================== Кодирование/Декодирование файлов ===================
 namespace fs = std::filesystem;
 using namespace hamarc;
 
@@ -372,17 +365,13 @@ static void writeBytes(const fs::path& p, const std::vector<uint8_t>& data) {
   for (auto b : data) out.put((char)b);
 }
 
-// -----------------------------------------------------------------------------
-// 1. Тест: k=8, один байт
-// -----------------------------------------------------------------------------
 TEST(HammingFileCoding, SingleByte_k8) {
-  HammingEncoder enc(8);  // стандарт k=8 → (12,8)
+  HammingEncoder enc(8);
 
   fs::path orig = fs::temp_directory_path() / "orig1.bin";
   fs::path encf = fs::temp_directory_path() / "enc1.bin";
   fs::path decf = fs::temp_directory_path() / "dec1.bin";
 
-  // 1 байт
   {
     std::ofstream f(orig, std::ios::binary);
     f.put(0b10101010);
@@ -395,7 +384,7 @@ TEST(HammingFileCoding, SingleByte_k8) {
     std::ofstream out(encf, std::ios::binary);
     ASSERT_TRUE(in.is_open());
     ASSERT_TRUE(out.is_open());
-    enc.encodeFile(in, out, lastBits);
+    enc.EncodeFile(in, out, lastBits);
   }
 
   EXPECT_EQ(lastBits, 0);
@@ -405,16 +394,13 @@ TEST(HammingFileCoding, SingleByte_k8) {
     std::ofstream out(decf, std::ios::binary);
     ASSERT_TRUE(in.is_open());
     ASSERT_TRUE(out.is_open());
-    auto [success, errors] = enc.decodeFile(in, out, lastBits);
+    auto [success, errors] = enc.DecodeFile(in, out, lastBits);
     ASSERT_TRUE(success);
   }
 
   EXPECT_TRUE(filesEqual(orig, decf));
 }
 
-// -----------------------------------------------------------------------------
-// 2. k=8, несколько байтов
-// -----------------------------------------------------------------------------
 TEST(HammingFileCoding, MultiByte_k8) {
   HammingEncoder enc(8);
 
@@ -422,7 +408,6 @@ TEST(HammingFileCoding, MultiByte_k8) {
   fs::path encf = fs::temp_directory_path() / "enc2.bin";
   fs::path decf = fs::temp_directory_path() / "dec2.bin";
 
-  // 100 байтов данных
   {
     std::ofstream f(orig, std::ios::binary);
     for (int i = 0; i < 100; i++) {
@@ -435,7 +420,7 @@ TEST(HammingFileCoding, MultiByte_k8) {
   {
     std::ifstream in(orig, std::ios::binary);
     std::ofstream out(encf, std::ios::binary);
-    enc.encodeFile(in, out, lastBits);
+    enc.EncodeFile(in, out, lastBits);
   }
 
   EXPECT_EQ(lastBits, 0);
@@ -443,24 +428,20 @@ TEST(HammingFileCoding, MultiByte_k8) {
   {
     std::ifstream in(encf, std::ios::binary);
     std::ofstream out(decf, std::ios::binary);
-    auto [success, errors] = enc.decodeFile(in, out, lastBits);
+    auto [success, errors] = enc.DecodeFile(in, out, lastBits);
     ASSERT_TRUE(success);
   }
 
   EXPECT_TRUE(filesEqual(orig, decf));
 }
 
-// -----------------------------------------------------------------------------
-// 3. Неполный блок: k=13, всего 8 бит входных
-// -----------------------------------------------------------------------------
 TEST(HammingFileCoding, PartialBlock_k13) {
-  HammingEncoder enc(13);  // k=13 → codeword n = 13 + r = 17..20
+  HammingEncoder enc(13);
 
   fs::path orig = fs::temp_directory_path() / "orig3.bin";
   fs::path encf = fs::temp_directory_path() / "enc3.bin";
   fs::path decf = fs::temp_directory_path() / "dec3.bin";
 
-  // записываем один байт (8 бит)
   {
     std::ofstream f(orig, std::ios::binary);
     f.put(0b11001100);
@@ -471,7 +452,7 @@ TEST(HammingFileCoding, PartialBlock_k13) {
   {
     std::ifstream in(orig, std::ios::binary);
     std::ofstream out(encf, std::ios::binary);
-    enc.encodeFile(in, out, lastBits);
+    enc.EncodeFile(in, out, lastBits);
   }
 
   EXPECT_EQ(lastBits, 8);
@@ -479,16 +460,13 @@ TEST(HammingFileCoding, PartialBlock_k13) {
   {
     std::ifstream in(encf, std::ios::binary);
     std::ofstream out(decf, std::ios::binary);
-    auto [success, errors] = enc.decodeFile(in, out, lastBits);
+    auto [success, errors] = enc.DecodeFile(in, out, lastBits);
     ASSERT_TRUE(success);
   }
 
   EXPECT_TRUE(filesEqual(orig, decf));
 }
 
-// -----------------------------------------------------------------------------
-// 4. Случайные данные (k=8)
-// -----------------------------------------------------------------------------
 TEST(HammingFileCoding, RandomData) {
   HammingEncoder enc(8);
 
@@ -508,23 +486,20 @@ TEST(HammingFileCoding, RandomData) {
   {
     std::ifstream in(orig, std::ios::binary);
     std::ofstream out(encf, std::ios::binary);
-    enc.encodeFile(in, out, lastBits);
+    enc.EncodeFile(in, out, lastBits);
   }
   EXPECT_EQ(lastBits, 0);
 
   {
     std::ifstream in(encf, std::ios::binary);
     std::ofstream out(decf, std::ios::binary);
-    auto [success, errors] = enc.decodeFile(in, out, lastBits);
+    auto [success, errors] = enc.DecodeFile(in, out, lastBits);
     ASSERT_TRUE(success);
   }
 
   EXPECT_TRUE(filesEqual(orig, decf));
 }
 
-// -----------------------------------------------------------------------------
-// 5. Однобитная ошибка — должна исправляться
-// -----------------------------------------------------------------------------
 TEST(HammingFileCoding, SingleBitErrorCorrects) {
   HammingEncoder enc(8);
 
@@ -541,16 +516,15 @@ TEST(HammingFileCoding, SingleBitErrorCorrects) {
   {
     std::ifstream in(orig, std::ios::binary);
     std::ofstream out(encf, std::ios::binary);
-    enc.encodeFile(in, out, lastBits);
+    enc.EncodeFile(in, out, lastBits);
   }
 
-  // вносим 1-битную ошибку
   {
     std::fstream f(encf, std::ios::in | std::ios::out | std::ios::binary);
-    f.seekp(10);  // произвольный байт
+    f.seekp(10);
     char c;
     f.get(c);
-    c ^= 0x01;  // flip 1 bit
+    c ^= 0x01;
     f.seekp(10);
     f.put(c);
   }
@@ -558,17 +532,14 @@ TEST(HammingFileCoding, SingleBitErrorCorrects) {
   {
     std::ifstream in(encf, std::ios::binary);
     std::ofstream out(decf, std::ios::binary);
-    auto [success, errors] = enc.decodeFile(in, out, lastBits);
+    auto [success, errors] = enc.DecodeFile(in, out, lastBits);
     ASSERT_TRUE(success);
-    EXPECT_GT(errors, 0);  // должна быть исправлена хотя бы одна ошибка
+    EXPECT_GT(errors, 0);
   }
 
   EXPECT_TRUE(filesEqual(orig, decf));
 }
 
-// -----------------------------------------------------------------------------
-// 6. Байтовое сравнение
-// -----------------------------------------------------------------------------
 TEST(HammingFileCoding, ByteWiseCheck) {
   std::vector<uint8_t> original = {0xAB, 0x00, 0x7F};
 
@@ -587,13 +558,13 @@ TEST(HammingFileCoding, ByteWiseCheck) {
   {
     std::ifstream in(fileIn, std::ios::binary);
     std::ofstream out(fileEnc, std::ios::binary);
-    ASSERT_TRUE(enc.encodeFile(in, out, lastBits));
+    ASSERT_TRUE(enc.EncodeFile(in, out, lastBits));
   }
 
   {
     std::ifstream in(fileEnc, std::ios::binary);
     std::ofstream out(fileOut, std::ios::binary);
-    auto [success, errors] = enc.decodeFile(in, out, lastBits);
+    auto [success, errors] = enc.DecodeFile(in, out, lastBits);
     ASSERT_TRUE(success);
   }
 
@@ -605,9 +576,6 @@ TEST(HammingFileCoding, ByteWiseCheck) {
   }
 }
 
-// -----------------------------------------------------------------------------
-// 7. Текстовый файл
-// -----------------------------------------------------------------------------
 TEST(HammingFileCoding, TextFileCheck) {
   std::string text =
       "Hello, Hamming!\n"
@@ -629,13 +597,13 @@ TEST(HammingFileCoding, TextFileCheck) {
   {
     std::ifstream in(fileIn, std::ios::binary);
     std::ofstream out(fileEnc, std::ios::binary);
-    ASSERT_TRUE(enc.encodeFile(in, out, lastBits));
+    ASSERT_TRUE(enc.EncodeFile(in, out, lastBits));
   }
 
   {
     std::ifstream in(fileEnc, std::ios::binary);
     std::ofstream out(fileOut, std::ios::binary);
-    auto [success, errors] = enc.decodeFile(in, out, lastBits);
+    auto [success, errors] = enc.DecodeFile(in, out, lastBits);
     ASSERT_TRUE(success);
   }
 
@@ -647,9 +615,6 @@ TEST(HammingFileCoding, TextFileCheck) {
   }
 }
 
-// -----------------------------------------------------------------------------
-// 8. Различные размеры блоков
-// -----------------------------------------------------------------------------
 TEST(HammingFileCoding, TextFileCheckVariableBlockSizes) {
   std::string text =
       "Hello, My dear!\n"
@@ -676,13 +641,13 @@ TEST(HammingFileCoding, TextFileCheckVariableBlockSizes) {
     {
       std::ifstream in(fileIn, std::ios::binary);
       std::ofstream out(fileEnc, std::ios::binary);
-      ASSERT_TRUE(enc.encodeFile(in, out, lastBits));
+      ASSERT_TRUE(enc.EncodeFile(in, out, lastBits));
     }
 
     {
       std::ifstream in(fileEnc, std::ios::binary);
       std::ofstream out(fileOut, std::ios::binary);
-      auto [success, errors] = enc.decodeFile(in, out, lastBits);
+      auto [success, errors] = enc.DecodeFile(in, out, lastBits);
       ASSERT_TRUE(success);
     }
 

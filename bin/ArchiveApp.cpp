@@ -5,10 +5,10 @@
 
 namespace hamarc {
 
-int ArchiveApp::run(int argc, char* argv[]) {
+int ArchiveApp::Run(int argc, char* argv[]) {
   try {
-    ProgramOptions opts = CommandLineParser::parse(argc, argv);
-    return runWithOptions(opts);
+    ProgramOptions opts = CommandLineParser::Parse(argc, argv);
+    return RunWithOptions(opts);
   } catch (const std::exception& ex) {
     std::cerr << "Ошибка: " << ex.what() << std::endl;
     return 1;
@@ -18,16 +18,16 @@ int ArchiveApp::run(int argc, char* argv[]) {
   }
 }
 
-int ArchiveApp::runWithOptions(const ProgramOptions& opts) {
-  ArchiveError err = executeOperation(opts);
+int ArchiveApp::RunWithOptions(const ProgramOptions& opts) {
+  ArchiveError err = ExecuteOperation(opts);
   if (err != ArchiveError::SUCCESS) {
-    printError(err);
+    PrintError(err);
     return 2;
   }
   return 0;
 }
 
-ArchiveError ArchiveApp::executeOperation(const ProgramOptions& opts) {
+ArchiveError ArchiveApp::ExecuteOperation(const ProgramOptions& opts) {
   switch (opts.operation) {
     case Operation::CREATE: {
       Archive archive(opts.archive_path);
@@ -50,7 +50,7 @@ ArchiveError ArchiveApp::executeOperation(const ProgramOptions& opts) {
       ArchiveError err =
           archive.Extract(opts.files_to_extract, opts.recover_errors, statsPtr);
       if (err == ArchiveError::SUCCESS && statsPtr != nullptr) {
-        printRecoveryStats(*statsPtr);
+        PrintRecoveryStats(*statsPtr);
       }
       return err;
     }
@@ -71,11 +71,11 @@ ArchiveError ArchiveApp::executeOperation(const ProgramOptions& opts) {
     }
     case Operation::UNKNOWN:
     default:
-      return ArchiveError::READ_DATA_FAILED;  // что-то нейтральное
+      return ArchiveError::READ_DATA_FAILED;
   }
 }
 
-const char* ArchiveApp::archiveErrorToString(ArchiveError err) {
+const char* ArchiveApp::ArchiveErrorToString(ArchiveError err) {
   switch (err) {
     case ArchiveError::SUCCESS:
       return "SUCCESS";
@@ -108,10 +108,10 @@ const char* ArchiveApp::archiveErrorToString(ArchiveError err) {
   }
 }
 
-void ArchiveApp::printError(ArchiveError err) {
+void ArchiveApp::PrintError(ArchiveError err) {
   if (err == ArchiveError::SUCCESS) return;
 
-  std::cerr << "Операция завершилась с ошибкой: " << archiveErrorToString(err)
+  std::cerr << "Операция завершилась с ошибкой: " << ArchiveErrorToString(err)
             << std::endl;
 
   switch (err) {
@@ -155,7 +155,7 @@ void ArchiveApp::printError(ArchiveError err) {
   }
 }
 
-void ArchiveApp::printRecoveryStats(const Archive::RecoveryStats& stats) {
+void ArchiveApp::PrintRecoveryStats(const Archive::RecoveryStats& stats) {
   std::cout << "Статистика восстановления ошибок:" << std::endl;
   std::cout << "  Всего исправленных/обнаруженных ошибок: "
             << stats.total_corrected_errors << std::endl;

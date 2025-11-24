@@ -11,28 +11,27 @@ class BitStream {
   explicit BitStream(std::ifstream* in);
   explicit BitStream(std::ofstream* out);
 
-  bool readBit(bool& outBit);
-  bool readBits(std::vector<bool>& outBits, size_t count);
+  bool ReadBit(bool& outBit);
+  bool ReadBits(std::vector<bool>& outBits, size_t count);
 
-  void writeBit(bool bit);
-  void writeBits(const std::vector<bool>& bits);
+  void WriteBit(bool bit);
+  void WriteBits(const std::vector<bool>& bits);
 
-  void flush();
+  void Flush();
 
  private:
   Mode mode;
-  std::ifstream* inStream;
-  std::ofstream* outStream;
+  std::ifstream* in_stream;
+  std::ofstream* out_stream;
 
-  uint8_t readBuffer;
-  int readBitPos;
+  uint8_t read_buffer;
+  int read_bit_pos;
 
-  uint8_t writeBuffer;
-  int writeBitPos;
+  uint8_t write_buffer;
+  int write_bit_pos;
 
-  // Внутренние методы
-  void ensureMode(Mode expected) const;
-  bool refillByte();
-  void flushByte();
+  void EnsureMode(Mode expected) const;
+  bool RefillByte();
+  void FlushByte();
 };
 }  // namespace hamarc

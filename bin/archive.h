@@ -24,12 +24,12 @@ enum class ArchiveError {
   UPDATE_HEADER_FAILED
 };
 
-struct HafEntry {
+struct FileHeader {
   std::string file_path;
   size_t file_size = 0;
   size_t file_data_offset = 0;
   size_t encoded_file_size = 0;
-  uint8_t last_block_data_bits;  // 1..k, сколько бит настоящих
+  uint8_t last_block_data_bits;
 };
 
 struct HafHeader {
@@ -56,8 +56,6 @@ class Archive {
   ArchiveError DeleteFiles(const std::vector<std::string>& files_to_delete);
   ArchiveError Concatenate(const std::string& right_archive_path,
                            const std::string& output_archive_path);
-
-  // ArchiveError RecoverArchive(RecoveryStats* recovery_stats);
   ArchiveError CheckArchive(RecoveryStats* stats = nullptr);
 
  private:
