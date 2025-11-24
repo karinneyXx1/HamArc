@@ -1,6 +1,3 @@
-#include <iostream>
+#include "ArchiveApp.h"
 
-int main(int /*argc*/, char* /*argv*/[]) {
-	// TODO: implement HamArc
-	return 0;
-}
+int main(int argc, char* argv[]) { return hamarc::ArchiveApp::run(argc, argv); }
