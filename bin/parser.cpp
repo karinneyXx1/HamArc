@@ -40,7 +40,7 @@ void CommandLineParser::ShowHelp() {
 
 uint8_t CommandLineParser::DetermineBlockSize(double probability) {
   if (probability <= 0.0) {
-    return 8;
+    return 32;
   }
 
   if (probability < 0.001) {

@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <fstream>
 #include <stdexcept>
 #include <vector>
 
@@ -26,11 +27,8 @@ class HammingEncoder {
   uint8_t GetCodeBits() const { return n; }
 
  private:
-  // Количество информационных бит
   uint8_t k;
-  // Количество проверочных бит
   uint8_t r;
-  // Общий размер кодового слова
   uint8_t n;
   bool global_parity_enabled;
   bool ComputeParity(const std::vector<bool>& bits, int mask) const;

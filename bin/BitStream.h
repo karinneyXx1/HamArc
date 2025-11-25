@@ -5,9 +5,11 @@
 #include <vector>
 
 namespace hamarc {
+
 class BitStream {
  public:
   enum class Mode { Read, Write };
+
   explicit BitStream(std::ifstream* in);
   explicit BitStream(std::ofstream* out);
 
@@ -30,8 +32,14 @@ class BitStream {
   uint8_t write_buffer;
   int write_bit_pos;
 
+  static constexpr size_t BUF_SIZE = 4096;
+  uint8_t in_buffer[BUF_SIZE];
+  size_t in_buf_pos;
+  size_t in_buf_size;
+
   void EnsureMode(Mode expected) const;
-  bool RefillByte();
+  bool refillBuffer();
   void FlushByte();
 };
+
 }  // namespace hamarc

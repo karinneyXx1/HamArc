@@ -1,6 +1,7 @@
 #include "BitStream.h"
 
 namespace hamarc {
+
 BitStream::BitStream(std::ifstream* in)
     : mode(Mode::Read),
       in_stream(in),
@@ -8,7 +9,9 @@ BitStream::BitStream(std::ifstream* in)
       read_buffer(0),
       read_bit_pos(8),
       write_buffer(0),
-      write_bit_pos(0) {}
+      write_bit_pos(0),
+      in_buf_pos(0),
+      in_buf_size(0) {}
 
 BitStream::BitStream(std::ofstream* out)
     : mode(Mode::Write),
@@ -17,7 +20,9 @@ BitStream::BitStream(std::ofstream* out)
       read_buffer(0),
       read_bit_pos(8),
       write_buffer(0),
-      write_bit_pos(0) {}
+      write_bit_pos(0),
+      in_buf_pos(0),
+      in_buf_size(0) {}
 
 void BitStream::EnsureMode(Mode expected) const {
   if (mode != expected) {
@@ -25,28 +30,25 @@ void BitStream::EnsureMode(Mode expected) const {
   }
 }
 
-bool BitStream::RefillByte() {
-  char c;
-  if (!in_stream->get(c)) return false;
-  read_buffer = static_cast<uint8_t>(c);
-  read_bit_pos = 0;
-  return true;
-}
-
-void BitStream::FlushByte() {
-  out_stream->put(static_cast<char>(write_buffer));
-  write_buffer = 0;
-  write_bit_pos = 0;
+bool BitStream::refillBuffer() {
+  in_buf_size =
+      in_stream->read(reinterpret_cast<char*>(in_buffer), BUF_SIZE).gcount();
+  in_buf_pos = 0;
+  return in_buf_size > 0;
 }
 
 bool BitStream::ReadBit(bool& outBit) {
   EnsureMode(Mode::Read);
+
   if (read_bit_pos >= 8) {
-    if (!RefillByte()) {
-      return false;
+    if (in_buf_pos >= in_buf_size) {
+      if (!refillBuffer()) return false;
     }
+    read_buffer = in_buffer[in_buf_pos++];
+    read_bit_pos = 0;
   }
-  outBit = (read_buffer >> (7 - read_bit_pos) & 1);
+
+  outBit = (read_buffer >> (7 - read_bit_pos)) & 1;
   read_bit_pos++;
   return true;
 }
@@ -65,6 +67,12 @@ bool BitStream::ReadBits(std::vector<bool>& outBits, size_t count) {
     outBits.push_back(bit);
   }
   return true;
+}
+
+void BitStream::FlushByte() {
+  out_stream->put(static_cast<char>(write_buffer));
+  write_buffer = 0;
+  write_bit_pos = 0;
 }
 
 void BitStream::WriteBit(bool bit) {
@@ -88,4 +96,5 @@ void BitStream::Flush() {
     FlushByte();
   }
 }
+
 }  // namespace hamarc
