@@ -2,9 +2,9 @@
 
 namespace hamarc {
 
-BitStream::BitStream(std::ifstream* in)
+BitStream::BitStream(std::ifstream* input)
     : mode(Mode::Read),
-      in_stream(in),
+      in_stream(input),
       out_stream(nullptr),
       read_buffer(0),
       read_bit_pos(8),
@@ -13,10 +13,10 @@ BitStream::BitStream(std::ifstream* in)
       in_buf_pos(0),
       in_buf_size(0) {}
 
-BitStream::BitStream(std::ofstream* out)
+BitStream::BitStream(std::ofstream* output)
     : mode(Mode::Write),
       in_stream(nullptr),
-      out_stream(out),
+      out_stream(output),
       read_buffer(0),
       read_bit_pos(8),
       write_buffer(0),
@@ -30,41 +30,41 @@ void BitStream::EnsureMode(Mode expected) const {
   }
 }
 
-bool BitStream::refillBuffer() {
+bool BitStream::RefillBuffer() {
   in_buf_size =
-      in_stream->read(reinterpret_cast<char*>(in_buffer), BUF_SIZE).gcount();
+      in_stream->read(reinterpret_cast<char*>(in_buffer), kBufSize).gcount();
   in_buf_pos = 0;
   return in_buf_size > 0;
 }
 
-bool BitStream::ReadBit(bool& outBit) {
+bool BitStream::ReadBit(bool& out_bit) {
   EnsureMode(Mode::Read);
 
   if (read_bit_pos >= 8) {
     if (in_buf_pos >= in_buf_size) {
-      if (!refillBuffer()) return false;
+      if (!RefillBuffer()) return false;
     }
     read_buffer = in_buffer[in_buf_pos++];
     read_bit_pos = 0;
   }
 
-  outBit = (read_buffer >> (7 - read_bit_pos)) & 1;
+  out_bit = (read_buffer >> (7 - read_bit_pos)) & 1;
   read_bit_pos++;
   return true;
 }
 
-bool BitStream::ReadBits(std::vector<bool>& outBits, size_t count) {
+bool BitStream::ReadBits(std::vector<bool>& out_bits, size_t count) {
   EnsureMode(Mode::Read);
 
-  outBits.clear();
-  outBits.reserve(count);
+  out_bits.clear();
+  out_bits.reserve(count);
 
   bool bit;
   for (size_t i = 0; i < count; i++) {
     if (!ReadBit(bit)) {
-      return !outBits.empty();
+      return !out_bits.empty();
     }
-    outBits.push_back(bit);
+    out_bits.push_back(bit);
   }
   return true;
 }

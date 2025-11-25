@@ -18,7 +18,7 @@ namespace hamarc {
 ArchiveError Archive::Create(const std::vector<std::string>& input_files,
                              uint8_t data_bits, bool use_global_parity) {
   if (input_files.empty()) {
-    return ArchiveError::NO_INPUT_FILES;
+    return ArchiveError::kNoInputFiles;
   }
 
   current_data_bits_ = data_bits;
@@ -30,7 +30,7 @@ ArchiveError Archive::Create(const std::vector<std::string>& input_files,
   }
   std::ofstream archive_file(archive_file_path, std::ios::binary);
   if (!archive_file.is_open()) {
-    return ArchiveError::CANNOT_CREATE_ARCHIVE;
+    return ArchiveError::kCannotCreateArchive;
   }
 
   uint32_t version = 1;
@@ -47,7 +47,7 @@ ArchiveError Archive::Create(const std::vector<std::string>& input_files,
 
   if (!archive_file.good()) {
     archive_file.close();
-    return ArchiveError::WRITE_DATA_FAILED;
+    return ArchiveError::kWriteDataFailed;
   }
 
   size_t current_data_offset = sizeof(version) + sizeof(file_count) +
@@ -59,24 +59,24 @@ ArchiveError Archive::Create(const std::vector<std::string>& input_files,
     ArchiveError result = util::ProcessSingleFile(
         input_files[i], archive_file, current_data_offset, entry,
         current_data_bits_, current_use_global_parity_);
-    if (result != ArchiveError::SUCCESS) {
+    if (result != ArchiveError::kSuccess) {
       archive_file.close();
       return result;
     }
   }
 
   archive_file.close();
-  return ArchiveError::SUCCESS;
+  return ArchiveError::kSuccess;
 }
 
 ArchiveError Archive::Append(const std::vector<std::string>& files_to_append) {
   if (files_to_append.empty()) {
-    return ArchiveError::NO_INPUT_FILES;
+    return ArchiveError::kNoInputFiles;
   };
 
   std::ifstream test_file(archive_path_, std::ios::binary);
   if (!test_file.is_open()) {
-    return ArchiveError::ARCHIVE_NOT_FOUND;
+    return ArchiveError::kArchiveNotFound;
   }
 
   uint32_t version;
@@ -93,7 +93,7 @@ ArchiveError Archive::Append(const std::vector<std::string>& files_to_append) {
 
   if (!test_file.good()) {
     test_file.close();
-    return ArchiveError::READ_DATA_FAILED;
+    return ArchiveError::kReadDataFailed;
   }
 
   current_data_bits_ = data_bits;
@@ -103,7 +103,7 @@ ArchiveError Archive::Append(const std::vector<std::string>& files_to_append) {
 
   std::ofstream archive_file(archive_path_, std::ios::binary | std::ios::app);
   if (!archive_file.is_open()) {
-    return ArchiveError::CANNOT_CREATE_ARCHIVE;
+    return ArchiveError::kCannotCreateArchive;
   }
 
   size_t current_data_offset = archive_file.tellp();
@@ -113,7 +113,7 @@ ArchiveError Archive::Append(const std::vector<std::string>& files_to_append) {
     ArchiveError result = util::ProcessSingleFile(
         files_to_append[i], archive_file, current_data_offset, entry,
         current_data_bits_, current_use_global_parity_);
-    if (result != ArchiveError::SUCCESS) {
+    if (result != ArchiveError::kSuccess) {
       archive_file.close();
       return result;
     }
@@ -124,7 +124,7 @@ ArchiveError Archive::Append(const std::vector<std::string>& files_to_append) {
   std::fstream archive_file_update(
       archive_path_, std::ios::binary | std::ios::in | std::ios::out);
   if (!archive_file_update.is_open()) {
-    return ArchiveError::UPDATE_HEADER_FAILED;
+    return ArchiveError::kUpdateHeaderFailed;
   }
 
   archive_file_update.seekp(sizeof(version));
@@ -135,18 +135,18 @@ ArchiveError Archive::Append(const std::vector<std::string>& files_to_append) {
 
   if (!archive_file_update.good()) {
     archive_file_update.close();
-    return ArchiveError::UPDATE_HEADER_FAILED;
+    return ArchiveError::kUpdateHeaderFailed;
   }
 
   archive_file_update.close();
 
-  return ArchiveError::SUCCESS;
+  return ArchiveError::kSuccess;
 }
 
 ArchiveError Archive::List() const {
   std::ifstream archive_file(archive_path_, std::ios::binary);
   if (!archive_file.is_open()) {
-    return ArchiveError::ARCHIVE_NOT_FOUND;
+    return ArchiveError::kArchiveNotFound;
   }
 
   uint32_t version;
@@ -161,7 +161,7 @@ ArchiveError Archive::List() const {
                     sizeof(use_global_parity));
 
   if (!archive_file.good()) {
-    return ArchiveError::READ_DATA_FAILED;
+    return ArchiveError::kReadDataFailed;
   }
 
   std::cout << "Архив: " << archive_path_ << " (версия " << version << ")"
@@ -177,7 +177,7 @@ ArchiveError Archive::List() const {
     size_t header_start = archive_file.tellg();
 
     if (!util::ReadFileHeader(archive_file, entry)) {
-      return ArchiveError::READ_DATA_FAILED;
+      return ArchiveError::kReadDataFailed;
     }
 
     std::cout << i + 1 << ". " << entry.file_path << std::endl;
@@ -195,7 +195,7 @@ ArchiveError Archive::List() const {
   }
 
   archive_file.close();
-  return ArchiveError::SUCCESS;
+  return ArchiveError::kSuccess;
 }
 
 ArchiveError Archive::Extract(const std::vector<std::string>& files_to_extract,
@@ -203,7 +203,7 @@ ArchiveError Archive::Extract(const std::vector<std::string>& files_to_extract,
                               RecoveryStats* recovery_stats) {
   std::ifstream archive_file(archive_path_, std::ios::binary);
   if (!archive_file.is_open()) {
-    return ArchiveError::ARCHIVE_NOT_FOUND;
+    return ArchiveError::kArchiveNotFound;
   }
 
   uint32_t version = 0;
@@ -219,11 +219,11 @@ ArchiveError Archive::Extract(const std::vector<std::string>& files_to_extract,
 
   if (!archive_file.good()) {
     archive_file.close();
-    return ArchiveError::READ_DATA_FAILED;
+    return ArchiveError::kReadDataFailed;
   }
   if (data_bits == 0) {
     archive_file.close();
-    return ArchiveError::READ_DATA_FAILED;
+    return ArchiveError::kReadDataFailed;
   }
 
   current_data_bits_ = data_bits;
@@ -245,7 +245,7 @@ ArchiveError Archive::Extract(const std::vector<std::string>& files_to_extract,
 
     if (!util::ReadFileHeader(archive_file, entry)) {
       archive_file.close();
-      return ArchiveError::READ_DATA_FAILED;
+      return ArchiveError::kReadDataFailed;
     }
 
     std::streampos after_header = archive_file.tellg();
@@ -268,7 +268,7 @@ ArchiveError Archive::Extract(const std::vector<std::string>& files_to_extract,
           archive_file, entry, data_bits, use_global_parity, recover_errors,
           recovery_stats);
 
-      if (extract_result != ArchiveError::SUCCESS) {
+      if (extract_result != ArchiveError::kSuccess) {
         archive_file.close();
         return extract_result;
       }
@@ -289,24 +289,24 @@ ArchiveError Archive::Extract(const std::vector<std::string>& files_to_extract,
     for (const auto& requested_file : files_to_extract) {
       if (std::find(found_files.begin(), found_files.end(), requested_file) ==
           found_files.end()) {
-        return ArchiveError::FILE_NOT_FOUND;
+        return ArchiveError::kFileNotFound;
       }
     }
   }
 
-  return ArchiveError::SUCCESS;
+  return ArchiveError::kSuccess;
 }
 
 ArchiveError Archive::DeleteFiles(
     const std::vector<std::string>& files_to_delete) {
   if (files_to_delete.empty()) {
-    return ArchiveError::SUCCESS;
+    return ArchiveError::kSuccess;
   }
   size_t found_count = 0;
 
   std::ifstream input_archive(archive_path_, std::ios::binary);
   if (!input_archive.is_open()) {
-    return ArchiveError::ARCHIVE_NOT_FOUND;
+    return ArchiveError::kArchiveNotFound;
   }
 
   uint32_t version;
@@ -322,14 +322,14 @@ ArchiveError Archive::DeleteFiles(
 
   if (!input_archive.good()) {
     input_archive.close();
-    return ArchiveError::READ_DATA_FAILED;
+    return ArchiveError::kReadDataFailed;
   }
 
   std::string temp_archive_path = archive_path_ + ".tmp";
   std::ofstream output_archive(temp_archive_path, std::ios::binary);
   if (!output_archive.is_open()) {
     input_archive.close();
-    return ArchiveError::CANNOT_CREATE_ARCHIVE;
+    return ArchiveError::kCannotCreateArchive;
   }
 
   output_archive.write(reinterpret_cast<const char*>(&version),
@@ -351,7 +351,7 @@ ArchiveError Archive::DeleteFiles(
       input_archive.close();
       output_archive.close();
       std::remove(temp_archive_path.c_str());
-      return ArchiveError::READ_DATA_FAILED;
+      return ArchiveError::kReadDataFailed;
     }
 
     bool should_delete = false;
@@ -368,7 +368,7 @@ ArchiveError Archive::DeleteFiles(
     } else {
       ArchiveError copy_result = util::CopyFileBetweenArchives(
           entry, input_archive, output_archive, current_data_offset);
-      if (copy_result != ArchiveError::SUCCESS) {
+      if (copy_result != ArchiveError::kSuccess) {
         input_archive.close();
         output_archive.close();
         std::remove(temp_archive_path.c_str());
@@ -383,14 +383,14 @@ ArchiveError Archive::DeleteFiles(
 
   if (found_count != files_to_delete.size()) {
     std::remove(temp_archive_path.c_str());
-    return ArchiveError::FILE_NOT_FOUND;
+    return ArchiveError::kFileNotFound;
   }
 
   std::fstream archive_for_update(
       temp_archive_path, std::ios::binary | std::ios::in | std::ios::out);
   if (!archive_for_update.is_open()) {
     std::remove(temp_archive_path.c_str());
-    return ArchiveError::UPDATE_HEADER_FAILED;
+    return ArchiveError::kUpdateHeaderFailed;
   }
 
   archive_for_update.seekp(sizeof(version));
@@ -400,15 +400,15 @@ ArchiveError Archive::DeleteFiles(
 
   if (std::remove(archive_path_.c_str()) != 0) {
     std::remove(temp_archive_path.c_str());
-    return ArchiveError::UPDATE_HEADER_FAILED;
+    return ArchiveError::kUpdateHeaderFailed;
   }
 
   if (std::rename(temp_archive_path.c_str(), archive_path_.c_str()) != 0) {
     std::remove(temp_archive_path.c_str());
-    return ArchiveError::UPDATE_HEADER_FAILED;
+    return ArchiveError::kUpdateHeaderFailed;
   }
 
-  return ArchiveError::SUCCESS;
+  return ArchiveError::kSuccess;
 }
 
 ArchiveError Archive::Concatenate(const std::string& other_archive_path,
@@ -417,7 +417,7 @@ ArchiveError Archive::Concatenate(const std::string& other_archive_path,
   std::ifstream other_archive(other_archive_path, std::ios::binary);
 
   if (!this_archive.is_open() || !other_archive.is_open()) {
-    return ArchiveError::ARCHIVE_NOT_FOUND;
+    return ArchiveError::kArchiveNotFound;
   }
 
   uint32_t this_version, other_version;
@@ -444,7 +444,7 @@ ArchiveError Archive::Concatenate(const std::string& other_archive_path,
                      sizeof(other_use_global_parity));
 
   if (!this_archive.good() || !other_archive.good()) {
-    return ArchiveError::READ_DATA_FAILED;
+    return ArchiveError::kReadDataFailed;
   }
 
   uint8_t output_data_bits = std::min(this_data_bits, other_data_bits);
@@ -453,7 +453,7 @@ ArchiveError Archive::Concatenate(const std::string& other_archive_path,
 
   std::ofstream output_archive(output_archive_path, std::ios::binary);
   if (!output_archive.is_open()) {
-    return ArchiveError::CANNOT_CREATE_ARCHIVE;
+    return ArchiveError::kCannotCreateArchive;
   }
 
   uint32_t output_version = std::max(this_version, other_version);
@@ -477,7 +477,7 @@ ArchiveError Archive::Concatenate(const std::string& other_archive_path,
     FileHeader entry;
 
     if (!util::ReadFileHeader(this_archive, entry)) {
-      return ArchiveError::READ_DATA_FAILED;
+      return ArchiveError::kReadDataFailed;
     }
 
     ArchiveError result;
@@ -492,7 +492,7 @@ ArchiveError Archive::Concatenate(const std::string& other_archive_path,
                                         current_data_offset);
     }
 
-    if (result != ArchiveError::SUCCESS) {
+    if (result != ArchiveError::kSuccess) {
       return result;
     }
 
@@ -505,7 +505,7 @@ ArchiveError Archive::Concatenate(const std::string& other_archive_path,
     FileHeader entry;
 
     if (!util::ReadFileHeader(other_archive, entry)) {
-      return ArchiveError::READ_DATA_FAILED;
+      return ArchiveError::kReadDataFailed;
     }
 
     ArchiveError result;
@@ -520,7 +520,7 @@ ArchiveError Archive::Concatenate(const std::string& other_archive_path,
                                         current_data_offset);
     }
 
-    if (result != ArchiveError::SUCCESS) {
+    if (result != ArchiveError::kSuccess) {
       return result;
     }
 
@@ -528,14 +528,14 @@ ArchiveError Archive::Concatenate(const std::string& other_archive_path,
   }
 
   output_archive.close();
-  return ArchiveError::SUCCESS;
+  return ArchiveError::kSuccess;
 }
 
 ArchiveError Archive::CheckArchive(RecoveryStats* stats) {
   std::ifstream archive_file(archive_path_, std::ios::binary);
 
   if (!archive_file.is_open()) {
-    return ArchiveError::ARCHIVE_NOT_FOUND;
+    return ArchiveError::kArchiveNotFound;
   }
 
   uint32_t version;
@@ -551,7 +551,7 @@ ArchiveError Archive::CheckArchive(RecoveryStats* stats) {
 
   if (!archive_file.good()) {
     archive_file.close();
-    return ArchiveError::READ_DATA_FAILED;
+    return ArchiveError::kReadDataFailed;
   }
 
   HammingEncoder encoder(data_bits, use_global_parity);
@@ -567,7 +567,7 @@ ArchiveError Archive::CheckArchive(RecoveryStats* stats) {
 
     if (!util::ReadFileHeader(archive_file, entry)) {
       archive_file.close();
-      return ArchiveError::READ_DATA_FAILED;
+      return ArchiveError::kReadDataFailed;
     }
 
     std::streampos after_header = archive_file.tellg();
@@ -578,7 +578,7 @@ ArchiveError Archive::CheckArchive(RecoveryStats* stats) {
 
     if (!archive_file.good()) {
       archive_file.close();
-      return ArchiveError::READ_DATA_FAILED;
+      return ArchiveError::kReadDataFailed;
     }
 
     std::vector<bool> all_bits;
@@ -627,7 +627,7 @@ ArchiveError Archive::CheckArchive(RecoveryStats* stats) {
   }
 
   archive_file.close();
-  return ArchiveError::SUCCESS;
+  return ArchiveError::kSuccess;
 }
 
 }  // namespace hamarc

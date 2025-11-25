@@ -10,11 +10,11 @@ class BitStream {
  public:
   enum class Mode { Read, Write };
 
-  explicit BitStream(std::ifstream* in);
-  explicit BitStream(std::ofstream* out);
+  explicit BitStream(std::ifstream* input);
+  explicit BitStream(std::ofstream* output);
 
-  bool ReadBit(bool& outBit);
-  bool ReadBits(std::vector<bool>& outBits, size_t count);
+  bool ReadBit(bool& out_bit);
+  bool ReadBits(std::vector<bool>& out_bits, size_t count);
 
   void WriteBit(bool bit);
   void WriteBits(const std::vector<bool>& bits);
@@ -32,13 +32,13 @@ class BitStream {
   uint8_t write_buffer;
   int write_bit_pos;
 
-  static constexpr size_t BUF_SIZE = 4096;
-  uint8_t in_buffer[BUF_SIZE];
+  static constexpr size_t kBufSize = 4096;
+  uint8_t in_buffer[kBufSize];
   size_t in_buf_pos;
   size_t in_buf_size;
 
   void EnsureMode(Mode expected) const;
-  bool refillBuffer();
+  bool RefillBuffer();
   void FlushByte();
 };
 

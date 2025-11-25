@@ -7,21 +7,21 @@
 namespace hamarc {
 
 enum class ArchiveError {
-  SUCCESS = 0,
-  ARCHIVE_NOT_FOUND,
-  NO_INPUT_FILES,
-  CANNOT_CREATE_ARCHIVE,
-  CANNOT_CREATE_OUTPUT_FILE,
-  CANNOT_CREATE_TEMP_FILE,
-  CANNOT_GET_FILE_SIZE,
-  ENCODING_FAILED,
-  CANNOT_OPEN_TEMP_FILE,
-  WRITE_DATA_FAILED,
-  WRITE_TABLE_FAILED,
-  READ_DATA_FAILED,
-  FILE_NOT_FOUND,
-  DECODING_FAILED,
-  UPDATE_HEADER_FAILED
+  kSuccess = 0,
+  kArchiveNotFound,
+  kNoInputFiles,
+  kCannotCreateArchive,
+  kCannotCreateOutputFile,
+  kCannotCreateTempFile,
+  kCannotGetFileSize,
+  kEncodingFailed,
+  kCannotOpenTempFile,
+  kWriteDataFailed,
+  kWriteTableFailed,
+  kReadDataFailed,
+  kFileNotFound,
+  kDecodingFailed,
+  kUpdateHeaderFailed
 };
 
 struct FileHeader {

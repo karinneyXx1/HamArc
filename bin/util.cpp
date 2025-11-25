@@ -118,12 +118,12 @@ ArchiveError ProcessSingleFile(const std::string& current_file_path,
                                bool use_global_parity) {
   std::ifstream current_file(current_file_path, std::ios::binary);
   if (!current_file.is_open()) {
-    return ArchiveError::CANNOT_GET_FILE_SIZE;
+    return ArchiveError::kCannotGetFileSize;
   }
 
   size_t current_file_size = 0;
   if (!GetFileSize(current_file_path, current_file_size)) {
-    return ArchiveError::CANNOT_GET_FILE_SIZE;
+    return ArchiveError::kCannotGetFileSize;
   }
 
   static size_t file_counter = 0;
@@ -138,12 +138,12 @@ ArchiveError ProcessSingleFile(const std::string& current_file_path,
   std::ofstream temp_file(encoded_temp_file_path, std::ios::binary);
 
   if (!input_file.is_open() || !temp_file.is_open()) {
-    return ArchiveError::CANNOT_OPEN_TEMP_FILE;
+    return ArchiveError::kCannotOpenTempFile;
   }
 
   size_t last_block_data_bits = 0;
   if (!encoder.EncodeFile(input_file, temp_file, last_block_data_bits)) {
-    return ArchiveError::ENCODING_FAILED;
+    return ArchiveError::kEncodingFailed;
   }
 
   input_file.close();
@@ -151,7 +151,7 @@ ArchiveError ProcessSingleFile(const std::string& current_file_path,
 
   if (!GetFileSize(encoded_temp_file_path, encoded_file_size)) {
     std::remove(encoded_temp_file_path.c_str());
-    return ArchiveError::CANNOT_GET_FILE_SIZE;
+    return ArchiveError::kCannotGetFileSize;
   }
 
   std::string filename = current_file_path;
@@ -179,14 +179,14 @@ ArchiveError ProcessSingleFile(const std::string& current_file_path,
   archive_file.seekp(static_cast<std::streamoff>(current_data_offset));
   if (!WriteFileHeader(archive_file, output_entry)) {
     std::remove(encoded_temp_file_path.c_str());
-    return ArchiveError::WRITE_DATA_FAILED;
+    return ArchiveError::kWriteDataFailed;
   }
 
   archive_file.seekp(static_cast<std::streamoff>(data_position));
   std::ifstream temp_file_read(encoded_temp_file_path, std::ios::binary);
   if (!temp_file_read.is_open()) {
     std::remove(encoded_temp_file_path.c_str());
-    return ArchiveError::CANNOT_OPEN_TEMP_FILE;
+    return ArchiveError::kCannotOpenTempFile;
   }
 
   size_t kMaxEncodedBufferSize = 8192;
@@ -207,12 +207,12 @@ ArchiveError ProcessSingleFile(const std::string& current_file_path,
   std::remove(encoded_temp_file_path.c_str());
 
   if (!success) {
-    return ArchiveError::WRITE_DATA_FAILED;
+    return ArchiveError::kWriteDataFailed;
   }
 
   current_data_offset = data_position + encoded_file_size;
 
-  return ArchiveError::SUCCESS;
+  return ArchiveError::kSuccess;
 }
 
 ArchiveError ExtractSingleFile(std::ifstream& archive_file,
@@ -226,7 +226,7 @@ ArchiveError ExtractSingleFile(std::ifstream& archive_file,
   std::ofstream temp_file(temp_encoded_path, std::ios::binary);
 
   if (!temp_file.is_open()) {
-    return ArchiveError::CANNOT_CREATE_TEMP_FILE;
+    return ArchiveError::kCannotCreateTempFile;
   }
   size_t kMaxEncodedBufferSize = 8192;
   char buffer[kMaxEncodedBufferSize];
@@ -239,7 +239,7 @@ ArchiveError ExtractSingleFile(std::ifstream& archive_file,
     if (archive_file.gcount() != static_cast<std::streamsize>(bytes_to_read)) {
       temp_file.close();
       std::remove(temp_encoded_path.c_str());
-      return ArchiveError::READ_DATA_FAILED;
+      return ArchiveError::kReadDataFailed;
     }
 
     temp_file.write(buffer, bytes_to_read);
@@ -264,7 +264,7 @@ ArchiveError ExtractSingleFile(std::ifstream& archive_file,
 
   if (!temp_encoded_file.is_open() || !output_file.is_open()) {
     std::remove(temp_encoded_path.c_str());
-    return ArchiveError::CANNOT_CREATE_OUTPUT_FILE;
+    return ArchiveError::kCannotCreateOutputFile;
   }
 
   auto [decode_success, corrected_errors] = decoder.DecodeFile(
@@ -275,7 +275,7 @@ ArchiveError ExtractSingleFile(std::ifstream& archive_file,
   std::remove(temp_encoded_path.c_str());
 
   if (!decode_success) {
-    return ArchiveError::DECODING_FAILED;
+    return ArchiveError::kDecodingFailed;
   }
 
   if (recover_errors && recovery_stats != nullptr && corrected_errors > 0) {
@@ -283,7 +283,7 @@ ArchiveError ExtractSingleFile(std::ifstream& archive_file,
     recovery_stats->file_errors.emplace_back(entry.file_path, corrected_errors);
   }
 
-  return ArchiveError::SUCCESS;
+  return ArchiveError::kSuccess;
 }
 
 ArchiveError CopyFileBetweenArchives(const FileHeader& entry,
@@ -303,7 +303,7 @@ ArchiveError CopyFileBetweenArchives(const FileHeader& entry,
 
   output_archive.seekp(static_cast<std::streamoff>(current_data_offset));
   if (!WriteFileHeader(output_archive, new_entry)) {
-    return ArchiveError::WRITE_DATA_FAILED;
+    return ArchiveError::kWriteDataFailed;
   }
 
   output_archive.seekp(static_cast<std::streamoff>(data_position));
@@ -327,11 +327,11 @@ ArchiveError CopyFileBetweenArchives(const FileHeader& entry,
   }
 
   if (!success || remaining > 0) {
-    return ArchiveError::WRITE_DATA_FAILED;
+    return ArchiveError::kWriteDataFailed;
   }
 
   current_data_offset = data_position + entry.encoded_file_size;
-  return ArchiveError::SUCCESS;
+  return ArchiveError::kSuccess;
 }
 
 ArchiveError WriteFileToArchive(const FileHeader& entry,
@@ -350,26 +350,26 @@ ArchiveError WriteFileToArchive(const FileHeader& entry,
 
   output_archive.seekp(current_data_offset);
   if (!WriteFileHeader(output_archive, temp_entry)) {
-    return ArchiveError::WRITE_DATA_FAILED;
+    return ArchiveError::kWriteDataFailed;
   }
 
   output_archive.seekp(data_position);
   std::ifstream data_file(data_file_path, std::ios::binary);
   if (!data_file.is_open()) {
-    return ArchiveError::READ_DATA_FAILED;
+    return ArchiveError::kReadDataFailed;
   }
 
   char buffer[4096];
   while (data_file.read(buffer, sizeof(buffer)) || data_file.gcount() > 0) {
     output_archive.write(buffer, data_file.gcount());
     if (!output_archive.good()) {
-      return ArchiveError::WRITE_DATA_FAILED;
+      return ArchiveError::kWriteDataFailed;
     }
   }
 
   data_file.close();
   current_data_offset = data_position + entry.encoded_file_size;
-  return ArchiveError::SUCCESS;
+  return ArchiveError::kSuccess;
 }
 
 ArchiveError ReencodeSingleFile(const FileHeader& entry,
@@ -383,7 +383,7 @@ ArchiveError ReencodeSingleFile(const FileHeader& entry,
   source_archive.read(encoded_data.data(), encoded_data.size());
 
   if (!source_archive.good()) {
-    return ArchiveError::READ_DATA_FAILED;
+    return ArchiveError::kReadDataFailed;
   }
 
   std::string temp_decoded = "temp_decode.bin";
@@ -405,7 +405,7 @@ ArchiveError ReencodeSingleFile(const FileHeader& entry,
 
     if (!decode_success) {
       std::remove(temp_decoded.c_str());
-      return ArchiveError::DECODING_FAILED;
+      return ArchiveError::kDecodingFailed;
     }
   }
 
@@ -417,7 +417,7 @@ ArchiveError ReencodeSingleFile(const FileHeader& entry,
 
     if (!target_encoder.EncodeFile(temp_in, temp_out, new_last_block_bits)) {
       std::remove(temp_decoded.c_str());
-      return ArchiveError::ENCODING_FAILED;
+      return ArchiveError::kEncodingFailed;
     }
   }
 
@@ -445,7 +445,7 @@ ArchiveError ReencodeSingleFile(const FileHeader& entry,
   if (!WriteFileHeader(output_archive, new_entry)) {
     std::remove(temp_decoded.c_str());
     std::remove(temp_recoded.c_str());
-    return ArchiveError::WRITE_DATA_FAILED;
+    return ArchiveError::kWriteDataFailed;
   }
 
   output_archive.seekp(data_position);
@@ -453,7 +453,7 @@ ArchiveError ReencodeSingleFile(const FileHeader& entry,
   if (!data_file.is_open()) {
     std::remove(temp_decoded.c_str());
     std::remove(temp_recoded.c_str());
-    return ArchiveError::READ_DATA_FAILED;
+    return ArchiveError::kReadDataFailed;
   }
 
   char buffer[4096];
@@ -463,7 +463,7 @@ ArchiveError ReencodeSingleFile(const FileHeader& entry,
       data_file.close();
       std::remove(temp_decoded.c_str());
       std::remove(temp_recoded.c_str());
-      return ArchiveError::WRITE_DATA_FAILED;
+      return ArchiveError::kWriteDataFailed;
     }
   }
 
@@ -473,7 +473,7 @@ ArchiveError ReencodeSingleFile(const FileHeader& entry,
   std::remove(temp_decoded.c_str());
   std::remove(temp_recoded.c_str());
 
-  return ArchiveError::SUCCESS;
+  return ArchiveError::kSuccess;
 }
 
 }  // namespace util

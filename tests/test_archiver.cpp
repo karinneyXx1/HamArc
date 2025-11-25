@@ -5,13 +5,13 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <ios>
 #include <sstream>
 #include <string>
 #include <vector>
-
 namespace fs = std::filesystem;
 
-static std::string quote_path(const fs::path& p) {
+static std::string QuotePath(const fs::path& p) {
   fs::path native_path = p;
   native_path.make_preferred();
   std::string s = native_path.string();
@@ -25,7 +25,7 @@ static std::string quote_path(const fs::path& p) {
 #endif
 }
 
-static bool filesEqual(const fs::path& a, const fs::path& b) {
+static bool FilesEqual(const fs::path& a, const fs::path& b) {
   if (!fs::exists(a) || !fs::exists(b)) return false;
   if (fs::file_size(a) != fs::file_size(b)) return false;
 
@@ -67,9 +67,9 @@ TEST(HamArcCLI, CreateAndExtractAndCompare) {
 
   {
     std::ostringstream cmd;
-    cmd << quote_path(hamarc) << " --create"
-        << " --file=" << quote_path(archive) << " " << quote_path(file1) << " "
-        << quote_path(file2);
+    cmd << QuotePath(hamarc) << " --create"
+        << " --file=" << QuotePath(archive) << " " << QuotePath(file1) << " "
+        << QuotePath(file2);
     std::cout << "Create command: " << cmd.str() << std::endl;
     const int rc = std::system(cmd.str().c_str());
     std::cout << "Return code: " << rc << std::endl;
@@ -107,8 +107,8 @@ TEST(HamArcCLI, CreateAndExtractAndCompare) {
     fs::current_path(outDir);
 
     std::ostringstream cmd;
-    cmd << quote_path(hamarc) << " --extract"
-        << " --file=" << quote_path(fs::path("..") / archive.filename());
+    cmd << QuotePath(hamarc) << " --extract"
+        << " --file=" << QuotePath(fs::path("..") / archive.filename());
     const int rc = std::system(cmd.str().c_str());
 
     fs::current_path(original_dir);
@@ -120,6 +120,6 @@ TEST(HamArcCLI, CreateAndExtractAndCompare) {
   ASSERT_TRUE(fs::exists(extr1));
   ASSERT_TRUE(fs::exists(extr2));
 
-  EXPECT_TRUE(filesEqual(file1, extr1));
-  EXPECT_TRUE(filesEqual(file2, extr2));
+  EXPECT_TRUE(FilesEqual(file1, extr1));
+  EXPECT_TRUE(FilesEqual(file2, extr2));
 }

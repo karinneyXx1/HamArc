@@ -14,23 +14,24 @@ class HammingEncoder {
   std::pair<std::vector<bool>, bool> Decode(
       const std::vector<bool>& code) const;
 
-  bool EncodeFile(std::ifstream& in, std::ofstream& out,
+  bool EncodeFile(std::ifstream& input, std::ofstream& output,
                   size_t& last_block_bits) const;
 
-  std::pair<bool, size_t> DecodeFile(std::ifstream& in, std::ofstream& out,
+  std::pair<bool, size_t> DecodeFile(std::ifstream& input,
+                                     std::ofstream& output,
                                      size_t last_block_bits) const;
 
-  uint8_t GetDataBits() const { return k; }
+  uint8_t GetDataBits() const { return k_; }
 
-  uint8_t GetParityBits() const { return r; }
+  uint8_t GetParityBits() const { return r_; }
 
-  uint8_t GetCodeBits() const { return n; }
+  uint8_t GetCodeBits() const { return n_; }
 
  private:
-  uint8_t k;
-  uint8_t r;
-  uint8_t n;
-  bool global_parity_enabled;
+  uint8_t k_;
+  uint8_t r_;
+  uint8_t n_;
+  bool global_parity_enabled_;
   bool ComputeParity(const std::vector<bool>& bits, int mask) const;
 };
 }  // namespace hamarc

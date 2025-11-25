@@ -22,30 +22,30 @@ bool ComputeParity64(CodeBlock x) {
   return parity;
 }
 
-CodeBlock FastEncodeBlock(BitBlock data, uint8_t k, uint8_t r, uint8_t n,
+CodeBlock FastEncodeBlock(BitBlock data, uint8_t k_, uint8_t r_, uint8_t n_,
                           bool global_parity) {
   CodeBlock code = 0;
-  const int data_end = n - (global_parity ? 1 : 0);
+  const int data_end = n_ - (global_parity ? 1 : 0);
 
   int data_pos = 0;
   for (int pos = 1; pos <= data_end; ++pos) {
     if ((pos & (pos - 1)) != 0) {
-      bool bit = (data >> (k - 1 - data_pos)) & 1;
-      code |= (CodeBlock(bit) << (n - pos));
+      bool bit = (data >> (k_ - 1 - data_pos)) & 1;
+      code |= (CodeBlock(bit) << (n_ - pos));
       ++data_pos;
     }
   }
 
-  for (int i = 0; i < r; ++i) {
+  for (int i = 0; i < r_; ++i) {
     int mask = 1 << i;
     bool parity = false;
 
     for (int pos = 1; pos <= data_end; ++pos) {
       if (pos & mask) {
-        parity ^= (code >> (n - pos)) & 1;
+        parity ^= (code >> (n_ - pos)) & 1;
       }
     }
-    code |= (CodeBlock(parity) << (n - mask));
+    code |= (CodeBlock(parity) << (n_ - mask));
   }
 
   if (global_parity) {
@@ -56,18 +56,19 @@ CodeBlock FastEncodeBlock(BitBlock data, uint8_t k, uint8_t r, uint8_t n,
   return code;
 }
 
-std::pair<BitBlock, bool> FastDecodeBlock(CodeBlock code, uint8_t k, uint8_t r,
-                                          uint8_t n, bool global_parity) {
-  const int data_end = n - (global_parity ? 1 : 0);
+std::pair<BitBlock, bool> FastDecodeBlock(CodeBlock code, uint8_t k_,
+                                          uint8_t r_, uint8_t n_,
+                                          bool global_parity) {
+  const int data_end = n_ - (global_parity ? 1 : 0);
 
   int syndrome = 0;
-  for (int i = 0; i < r; ++i) {
+  for (int i = 0; i < r_; ++i) {
     int mask = 1 << i;
     bool parity = false;
 
     for (int pos = 1; pos <= data_end; ++pos) {
       if (pos & mask) {
-        parity ^= (code >> (n - pos)) & 1;
+        parity ^= (code >> (n_ - pos)) & 1;
       }
     }
     if (parity) syndrome |= mask;
@@ -83,7 +84,7 @@ std::pair<BitBlock, bool> FastDecodeBlock(CodeBlock code, uint8_t k, uint8_t r,
   if (global_parity) {
     if (syndrome != 0 && global_p) {
       if (syndrome >= 1 && syndrome <= data_end) {
-        code ^= (CodeBlock(1) << (n - syndrome));
+        code ^= (CodeBlock(1) << (n_ - syndrome));
       } else {
         success = false;
       }
@@ -92,7 +93,7 @@ std::pair<BitBlock, bool> FastDecodeBlock(CodeBlock code, uint8_t k, uint8_t r,
     }
   } else {
     if (syndrome != 0 && syndrome >= 1 && syndrome <= data_end) {
-      code ^= (CodeBlock(1) << (n - syndrome));
+      code ^= (CodeBlock(1) << (n_ - syndrome));
     }
   }
 
@@ -100,8 +101,8 @@ std::pair<BitBlock, bool> FastDecodeBlock(CodeBlock code, uint8_t k, uint8_t r,
   int data_pos = 0;
   for (int pos = 1; pos <= data_end; ++pos) {
     if ((pos & (pos - 1)) != 0) {
-      bool bit = (code >> (n - pos)) & 1;
-      data |= (BitBlock(bit) << (k - 1 - data_pos));
+      bool bit = (code >> (n_ - pos)) & 1;
+      data |= (BitBlock(bit) << (k_ - 1 - data_pos));
       ++data_pos;
     }
   }
@@ -112,23 +113,23 @@ std::pair<BitBlock, bool> FastDecodeBlock(CodeBlock code, uint8_t k, uint8_t r,
 }  // namespace
 
 HammingEncoder::HammingEncoder(uint8_t data_bits_count, bool use_global_parity)
-    : k(data_bits_count), global_parity_enabled(use_global_parity) {
-  if (k == 0) {
+    : k_(data_bits_count), global_parity_enabled_(use_global_parity) {
+  if (k_ == 0) {
     throw std::invalid_argument("HammingEncoder: data_bits_count must be > 0");
   }
 
-  r = 0;
-  while ((1u << r) < (k + r + 1)) {
-    ++r;
+  r_ = 0;
+  while ((1u << r_) < (k_ + r_ + 1)) {
+    ++r_;
   }
 
-  n = static_cast<uint8_t>(k + r + (global_parity_enabled ? 1 : 0));
+  n_ = static_cast<uint8_t>(k_ + r_ + (global_parity_enabled_ ? 1 : 0));
 }
 
 bool HammingEncoder::ComputeParity(const std::vector<bool>& code,
                                    int mask) const {
   bool p = false;
-  int data_end = n - (global_parity_enabled ? 1 : 0);
+  int data_end = n_ - (global_parity_enabled_ ? 1 : 0);
 
   for (int pos = 1; pos <= data_end; ++pos) {
     if (pos & mask) {
@@ -139,32 +140,32 @@ bool HammingEncoder::ComputeParity(const std::vector<bool>& code,
 }
 
 std::vector<bool> HammingEncoder::Encode(const std::vector<bool>& data) const {
-  if (data.size() != k) {
-    throw std::invalid_argument("HammingEncoder::Encode() input size != k");
+  if (data.size() != k_) {
+    throw std::invalid_argument("HammingEncoder::Encode() input size != k_");
   }
 
-  std::vector<bool> code(n, false);
+  std::vector<bool> code(n_, false);
 
   int data_index = 0;
-  int data_end = n - (global_parity_enabled ? 1 : 0);
+  int data_end = n_ - (global_parity_enabled_ ? 1 : 0);
   for (int pos = 1; pos <= data_end; ++pos) {
     if ((pos & (pos - 1)) != 0) {
       code[pos - 1] = data[data_index++];
     }
   }
 
-  for (int i = 0; i < r; ++i) {
+  for (int i = 0; i < r_; ++i) {
     int mask = 1 << i;
     bool p = ComputeParity(code, mask);
     code[mask - 1] = p;
   }
 
-  if (global_parity_enabled) {
+  if (global_parity_enabled_) {
     bool p0 = false;
-    for (int i = 0; i < n - 1; ++i) {
+    for (int i = 0; i < n_ - 1; ++i) {
       p0 ^= code[i];
     }
-    code[n - 1] = p0;
+    code[n_ - 1] = p0;
   }
 
   return code;
@@ -172,16 +173,16 @@ std::vector<bool> HammingEncoder::Encode(const std::vector<bool>& data) const {
 
 std::pair<std::vector<bool>, bool> HammingEncoder::Decode(
     const std::vector<bool>& code) const {
-  if (code.size() != n) {
-    throw std::invalid_argument("HammingEncoder::Decode() input size != n");
+  if (code.size() != n_) {
+    throw std::invalid_argument("HammingEncoder::Decode() input size != n_");
   }
 
   std::vector<bool> c = code;
 
-  int data_end = n - (global_parity_enabled ? 1 : 0);
+  int data_end = n_ - (global_parity_enabled_ ? 1 : 0);
 
   int syndrome = 0;
-  for (int i = 0; i < r; ++i) {
+  for (int i = 0; i < r_; ++i) {
     int mask = 1 << i;
     if (ComputeParity(c, mask)) {
       syndrome |= mask;
@@ -189,7 +190,7 @@ std::pair<std::vector<bool>, bool> HammingEncoder::Decode(
   }
 
   bool global_parity = false;
-  if (global_parity_enabled) {
+  if (global_parity_enabled_) {
     for (bool b : c) {
       global_parity ^= b;
     }
@@ -197,7 +198,7 @@ std::pair<std::vector<bool>, bool> HammingEncoder::Decode(
 
   bool success = true;
 
-  if (global_parity_enabled) {
+  if (global_parity_enabled_) {
     if (syndrome == 0 && !global_parity) {
     } else if (syndrome != 0 && global_parity) {
       int error_pos = syndrome;
@@ -220,7 +221,7 @@ std::pair<std::vector<bool>, bool> HammingEncoder::Decode(
   }
 
   std::vector<bool> decoded;
-  decoded.reserve(k);
+  decoded.reserve(k_);
 
   for (int pos = 1; pos <= data_end; ++pos) {
     if ((pos & (pos - 1)) != 0) {
@@ -233,23 +234,23 @@ std::pair<std::vector<bool>, bool> HammingEncoder::Decode(
 
 bool HammingEncoder::EncodeFile(std::ifstream& input, std::ofstream& output,
                                 size_t& last_block_bits) const {
-  if (n > 64) {
+  if (n_ > 64) {
     BitStream bit_stream_input(&input);
     BitStream bit_stream_output(&output);
 
     std::vector<bool> data_bits;
-    data_bits.reserve(k);
+    data_bits.reserve(k_);
 
     last_block_bits = 0;
 
     while (true) {
-      if (!bit_stream_input.ReadBits(data_bits, k)) {
+      if (!bit_stream_input.ReadBits(data_bits, k_)) {
         break;
       }
 
-      if (data_bits.size() < k) {
+      if (data_bits.size() < k_) {
         last_block_bits = data_bits.size();
-        data_bits.resize(k, false);
+        data_bits.resize(k_, false);
       }
 
       auto encoded = Encode(data_bits);
@@ -264,22 +265,22 @@ bool HammingEncoder::EncodeFile(std::ifstream& input, std::ofstream& output,
     return true;
   }
 
-  const size_t BUFFER_SIZE = 128 * 1024;
-  std::vector<uint8_t> output_buffer(BUFFER_SIZE);
+  const size_t kBufferSize = 128 * 1024;
+  std::vector<uint8_t> output_buffer(kBufferSize);
   size_t output_bit_pos = 0;
 
   BitStream bit_stream_input(&input);
   last_block_bits = 0;
 
-  auto write_to_buffer = [&](CodeBlock code_block, int num_bits) {
+  auto WriteToBuffer = [&](CodeBlock code_block, int num_bits) {
     for (int i = num_bits - 1; i >= 0; --i) {
       bool bit = (code_block >> i) & 1;
 
-      if (output_bit_pos >= BUFFER_SIZE * 8) {
+      if (output_bit_pos >= kBufferSize * 8) {
         output.write(reinterpret_cast<const char*>(output_buffer.data()),
-                     BUFFER_SIZE);
+                     kBufferSize);
         output_bit_pos = 0;
-        std::memset(output_buffer.data(), 0, BUFFER_SIZE);
+        std::memset(output_buffer.data(), 0, kBufferSize);
       }
 
       size_t byte_idx = output_bit_pos / 8;
@@ -292,29 +293,29 @@ bool HammingEncoder::EncodeFile(std::ifstream& input, std::ofstream& output,
   };
 
   std::vector<bool> data_bits;
-  data_bits.reserve(k);
+  data_bits.reserve(k_);
 
   while (true) {
-    if (!bit_stream_input.ReadBits(data_bits, k)) {
+    if (!bit_stream_input.ReadBits(data_bits, k_)) {
       break;
     }
 
-    if (data_bits.size() < k) {
+    if (data_bits.size() < k_) {
       last_block_bits = data_bits.size();
-      data_bits.resize(k, false);
+      data_bits.resize(k_, false);
     }
 
     BitBlock data_block = 0;
-    for (size_t i = 0; i < k; ++i) {
+    for (size_t i = 0; i < k_; ++i) {
       if (data_bits[i]) {
-        data_block |= (BitBlock(1) << (k - 1 - i));
+        data_block |= (BitBlock(1) << (k_ - 1 - i));
       }
     }
 
     CodeBlock code_block =
-        FastEncodeBlock(data_block, k, r, n, global_parity_enabled);
+        FastEncodeBlock(data_block, k_, r_, n_, global_parity_enabled_);
 
-    write_to_buffer(code_block, n);
+    WriteToBuffer(code_block, n_);
 
     if (last_block_bits > 0) {
       break;
@@ -332,21 +333,21 @@ bool HammingEncoder::EncodeFile(std::ifstream& input, std::ofstream& output,
 
 std::pair<bool, size_t> HammingEncoder::DecodeFile(
     std::ifstream& input, std::ofstream& output, size_t last_block_bits) const {
-  if (n > 64) {
+  if (n_ > 64) {
     BitStream bit_stream_input(&input);
 
     std::vector<bool> codeword;
-    codeword.reserve(n);
+    codeword.reserve(n_);
 
     std::vector<bool> all_bits;
     size_t total_corrected_errors = 0;
     bool overall_success = true;
 
     while (true) {
-      if (!bit_stream_input.ReadBits(codeword, n)) {
+      if (!bit_stream_input.ReadBits(codeword, n_)) {
         break;
       }
-      if (codeword.size() != n) {
+      if (codeword.size() != n_) {
         break;
       }
 
@@ -368,8 +369,8 @@ std::pair<bool, size_t> HammingEncoder::DecodeFile(
       return {false, total_corrected_errors};
     }
 
-    if (last_block_bits != 0 && last_block_bits < k) {
-      size_t pad_bits = k - last_block_bits;
+    if (last_block_bits != 0 && last_block_bits < k_) {
+      size_t pad_bits = k_ - last_block_bits;
       if (all_bits.size() >= pad_bits) {
         all_bits.resize(all_bits.size() - pad_bits);
       }
@@ -382,8 +383,8 @@ std::pair<bool, size_t> HammingEncoder::DecodeFile(
     return {true, total_corrected_errors};
   }
 
-  const size_t BUFFER_SIZE = 128 * 1024;
-  std::vector<uint8_t> output_buffer(BUFFER_SIZE);
+  const size_t kBufferSize = 128 * 1024;
+  std::vector<uint8_t> output_buffer(kBufferSize);
   size_t output_bit_pos = 0;
 
   BitStream bit_stream_input(&input);
@@ -392,13 +393,13 @@ std::pair<bool, size_t> HammingEncoder::DecodeFile(
 
   auto write_decoded = [&](BitBlock data_block, size_t bits_to_write) {
     for (size_t i = 0; i < bits_to_write; ++i) {
-      bool bit = (data_block >> (k - 1 - i)) & 1;
+      bool bit = (data_block >> (k_ - 1 - i)) & 1;
 
-      if (output_bit_pos >= BUFFER_SIZE * 8) {
+      if (output_bit_pos >= kBufferSize * 8) {
         output.write(reinterpret_cast<const char*>(output_buffer.data()),
-                     BUFFER_SIZE);
+                     kBufferSize);
         output_bit_pos = 0;
-        std::memset(output_buffer.data(), 0, BUFFER_SIZE);
+        std::memset(output_buffer.data(), 0, kBufferSize);
       }
 
       size_t byte_idx = output_bit_pos / 8;
@@ -411,26 +412,26 @@ std::pair<bool, size_t> HammingEncoder::DecodeFile(
   };
 
   std::vector<bool> codeword_bits;
-  codeword_bits.reserve(n);
+  codeword_bits.reserve(n_);
 
   std::vector<BitBlock> decoded_blocks;
 
   while (true) {
-    if (!bit_stream_input.ReadBits(codeword_bits, n)) {
+    if (!bit_stream_input.ReadBits(codeword_bits, n_)) {
       break;
     }
-    if (codeword_bits.size() != n) {
+    if (codeword_bits.size() != n_) {
       break;
     }
     CodeBlock code_block = 0;
-    for (size_t i = 0; i < n; ++i) {
+    for (size_t i = 0; i < n_; ++i) {
       if (codeword_bits[i]) {
-        code_block |= (CodeBlock(1) << (n - 1 - i));
+        code_block |= (CodeBlock(1) << (n_ - 1 - i));
       }
     }
 
     auto [data_block, ok] =
-        FastDecodeBlock(code_block, k, r, n, global_parity_enabled);
+        FastDecodeBlock(code_block, k_, r_, n_, global_parity_enabled_);
 
     if (!ok) {
       overall_success = false;
@@ -438,7 +439,7 @@ std::pair<bool, size_t> HammingEncoder::DecodeFile(
     }
 
     CodeBlock reencoded =
-        FastEncodeBlock(data_block, k, r, n, global_parity_enabled);
+        FastEncodeBlock(data_block, k_, r_, n_, global_parity_enabled_);
     if (reencoded != code_block) {
       total_corrected_errors++;
     }
@@ -451,9 +452,9 @@ std::pair<bool, size_t> HammingEncoder::DecodeFile(
   }
 
   for (size_t i = 0; i < decoded_blocks.size(); ++i) {
-    size_t bits_to_write = k;
+    size_t bits_to_write = k_;
     if (i == decoded_blocks.size() - 1 && last_block_bits > 0 &&
-        last_block_bits < k) {
+        last_block_bits < k_) {
       bits_to_write = last_block_bits;
     }
     write_decoded(decoded_blocks[i], bits_to_write);
