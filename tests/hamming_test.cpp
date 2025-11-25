@@ -1,8 +1,15 @@
 #include <gtest/gtest.h>
 
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
 #include <fstream>
+#include <ios>
+#include <iostream>
 #include <random>
 #include <sstream>
+#include <string>
 #include <vector>
 
 #include "HammingEncoder.h"

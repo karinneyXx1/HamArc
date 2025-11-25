@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <fstream>
 #include <ios>
+#include <iostream>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -33,8 +34,8 @@ static bool FilesEqual(const fs::path& a, const fs::path& b) {
   std::ifstream fb(b, std::ios::binary);
   if (!fa || !fb) return false;
 
-  const std::size_t kBufferSize = 1 << 20;
-  std::vector<char> ba(kBufferSize), bb(kBufferSize);
+  const std::size_t buffer_size = 1 << 20;
+  std::vector<char> ba(buffer_size), bb(buffer_size);
 
   while (fa && fb) {
     fa.read(ba.data(), static_cast<std::streamsize>(ba.size()));
@@ -49,18 +50,18 @@ static bool FilesEqual(const fs::path& a, const fs::path& b) {
 }
 
 TEST(HamArcCLI, CreateAndExtractAndCompare) {
-  const fs::path resourcesDir = fs::path(RESOURCES_DIR);
-  const fs::path file1 = resourcesDir / "BjarneStroustrup.jpg";
-  const fs::path file2 = resourcesDir / "Book.pdf";
+  const fs::path resources_dir = fs::path(RESOURCES_DIR);
+  const fs::path file1 = resources_dir / "BjarneStroustrup.jpg";
+  const fs::path file2 = resources_dir / "Book.pdf";
 
   ASSERT_TRUE(fs::exists(file1));
   ASSERT_TRUE(fs::exists(file2));
 
-  const auto tempRoot = fs::temp_directory_path();
+  const auto temp_root = fs::temp_directory_path();
   const auto now = std::chrono::steady_clock::now().time_since_epoch().count();
-  const fs::path work = tempRoot / ("hamarc_test_" + std::to_string(now));
-  const fs::path outDir = work / "out";
-  ASSERT_TRUE(fs::create_directories(outDir));
+  const fs::path work = temp_root / ("hamarc_test_" + std::to_string(now));
+  const fs::path out_dir = work / "out";
+  ASSERT_TRUE(fs::create_directories(out_dir));
 
   const fs::path archive = work / "archive.haf";
   const std::string hamarc = HAMARC_EXE_PATH;
@@ -104,7 +105,7 @@ TEST(HamArcCLI, CreateAndExtractAndCompare) {
 
   {
     const fs::path original_dir = fs::current_path();
-    fs::current_path(outDir);
+    fs::current_path(out_dir);
 
     std::ostringstream cmd;
     cmd << QuotePath(hamarc) << " --extract"
@@ -115,8 +116,8 @@ TEST(HamArcCLI, CreateAndExtractAndCompare) {
     ASSERT_EQ(rc, 0);
   }
 
-  const fs::path extr1 = outDir / file1.filename();
-  const fs::path extr2 = outDir / file2.filename();
+  const fs::path extr1 = out_dir / file1.filename();
+  const fs::path extr2 = out_dir / file2.filename();
   ASSERT_TRUE(fs::exists(extr1));
   ASSERT_TRUE(fs::exists(extr2));
 
