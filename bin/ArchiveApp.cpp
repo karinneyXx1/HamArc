@@ -3,6 +3,9 @@
 #include <exception>
 #include <iostream>
 
+#include "archive.h"
+#include "parser.h"
+
 namespace hamarc {
 
 int ArchiveApp::Run(int argc, char* argv[]) {
@@ -29,47 +32,47 @@ int ArchiveApp::RunWithOptions(const ProgramOptions& opts) {
 
 ArchiveError ArchiveApp::ExecuteOperation(const ProgramOptions& opts) {
   switch (opts.operation) {
-    case Operation::CREATE: {
+    case Operation::kCreate: {
       Archive archive(opts.archive_path);
       return archive.Create(opts.input_files, opts.data_bits,
                             opts.use_global_parity);
     }
-    case Operation::LIST: {
+    case Operation::kList: {
       Archive archive(opts.archive_path);
       return archive.List();
     }
-    case Operation::EXTRACT: {
+    case Operation::kExtract: {
       Archive archive(opts.archive_path);
 
       Archive::RecoveryStats stats;
-      Archive::RecoveryStats* statsPtr = nullptr;
+      Archive::RecoveryStats* stats_ptr = nullptr;
       if (opts.recover_errors) {
-        statsPtr = &stats;
+        stats_ptr = &stats;
       }
 
-      ArchiveError err =
-          archive.Extract(opts.files_to_extract, opts.recover_errors, statsPtr);
-      if (err == ArchiveError::kSuccess && statsPtr != nullptr) {
-        PrintRecoveryStats(*statsPtr);
+      ArchiveError err = archive.Extract(opts.files_to_extract,
+                                         opts.recover_errors, stats_ptr);
+      if (err == ArchiveError::kSuccess && stats_ptr != nullptr) {
+        PrintRecoveryStats(*stats_ptr);
       }
       return err;
     }
-    case Operation::APPEND: {
+    case Operation::kAppend: {
       Archive archive(opts.archive_path);
       return archive.Append(opts.input_files);
     }
 
-    case Operation::DELETE: {
+    case Operation::kDelete: {
       Archive archive(opts.archive_path);
       return archive.DeleteFiles(opts.files_to_delete);
     }
 
-    case Operation::CONCATENATE: {
+    case Operation::kConcatenate: {
       Archive archive(opts.archive_path);
       return archive.Concatenate(opts.other_archive_path,
                                  opts.output_archive_path);
     }
-    case Operation::UNKNOWN:
+    case Operation::kUnknown:
     default:
       return ArchiveError::kReadDataFailed;
   }

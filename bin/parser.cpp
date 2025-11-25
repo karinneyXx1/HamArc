@@ -58,7 +58,7 @@ uint8_t CommandLineParser::DetermineBlockSize(double probability) {
 
 void CommandLineParser::ValidateOptions(const ProgramOptions& config) {
   switch (config.operation) {
-    case Operation::CREATE:
+    case Operation::kCreate:
       if (config.archive_path.empty()) {
         throw std::invalid_argument(
             "Для создания архива необходимо указать --file");
@@ -69,20 +69,20 @@ void CommandLineParser::ValidateOptions(const ProgramOptions& config) {
       }
       break;
 
-    case Operation::LIST:
+    case Operation::kList:
       if (config.archive_path.empty()) {
         throw std::invalid_argument(
             "Для просмотра архива необходимо указать --file");
       }
       break;
 
-    case Operation::EXTRACT:
+    case Operation::kExtract:
       if (config.archive_path.empty()) {
         throw std::invalid_argument("Для извлечения необходимо указать --file");
       }
       break;
 
-    case Operation::APPEND:
+    case Operation::kAppend:
       if (config.archive_path.empty()) {
         throw std::invalid_argument(
             "Для добавления файлов необходимо указать --file");
@@ -92,7 +92,7 @@ void CommandLineParser::ValidateOptions(const ProgramOptions& config) {
       }
       break;
 
-    case Operation::DELETE:
+    case Operation::kDelete:
       if (config.archive_path.empty()) {
         throw std::invalid_argument(
             "Для удаления файлов необходимо указать --file");
@@ -102,7 +102,7 @@ void CommandLineParser::ValidateOptions(const ProgramOptions& config) {
       }
       break;
 
-    case Operation::CONCATENATE:
+    case Operation::kConcatenate:
       if (config.archive_path.empty() || config.other_archive_path.empty()) {
         throw std::invalid_argument(
             "Для объединения необходимо указать два архива");
@@ -113,7 +113,7 @@ void CommandLineParser::ValidateOptions(const ProgramOptions& config) {
       }
       break;
 
-    case Operation::UNKNOWN:
+    case Operation::kUnknown:
       throw std::invalid_argument("Не указана операция");
       break;
   }
@@ -146,17 +146,17 @@ ProgramOptions CommandLineParser::Parse(int argc, char* argv[]) {
     std::string arg = argv[i];
 
     if (arg == "-c" || arg == "--create") {
-      opts.operation = Operation::CREATE;
+      opts.operation = Operation::kCreate;
     } else if (arg == "-l" || arg == "--list") {
-      opts.operation = Operation::LIST;
+      opts.operation = Operation::kList;
     } else if (arg == "-x" || arg == "--extract") {
-      opts.operation = Operation::EXTRACT;
+      opts.operation = Operation::kExtract;
     } else if (arg == "-a" || arg == "--append") {
-      opts.operation = Operation::APPEND;
+      opts.operation = Operation::kAppend;
     } else if (arg == "-d" || arg == "--delete") {
-      opts.operation = Operation::DELETE;
+      opts.operation = Operation::kDelete;
     } else if (arg == "-A" || arg == "--concatenate") {
-      opts.operation = Operation::CONCATENATE;
+      opts.operation = Operation::kConcatenate;
     } else if (arg.find("--file=") == 0) {
       opts.archive_path = arg.substr(7);
     } else if (arg == "-f" && i + 1 < argc) {
@@ -177,7 +177,7 @@ ProgramOptions CommandLineParser::Parse(int argc, char* argv[]) {
       ShowHelp();
       exit(0);
     } else if (arg[0] != '-') {
-      if (opts.operation == Operation::CONCATENATE) {
+      if (opts.operation == Operation::kConcatenate) {
         if (opts.archive_path.empty()) {
           opts.archive_path = arg;
         } else if (opts.other_archive_path.empty()) {
@@ -185,11 +185,11 @@ ProgramOptions CommandLineParser::Parse(int argc, char* argv[]) {
         }
       }
 
-      else if (opts.operation == Operation::EXTRACT) {
+      else if (opts.operation == Operation::kExtract) {
         opts.files_to_extract.push_back(arg);
       }
 
-      else if (opts.operation == Operation::DELETE) {
+      else if (opts.operation == Operation::kDelete) {
         opts.files_to_delete.push_back(arg);
       } else {
         opts.input_files.push_back(arg);

@@ -7,17 +7,17 @@
 namespace hamarc {
 
 enum class Operation {
-  CREATE,
-  LIST,
-  EXTRACT,
-  APPEND,
-  DELETE,
-  CONCATENATE,
-  UNKNOWN
+  kCreate,
+  kList,
+  kExtract,
+  kAppend,
+  kDelete,
+  kConcatenate,
+  kUnknown
 };
 
 struct ProgramOptions {
-  Operation operation = Operation::UNKNOWN;
+  Operation operation = Operation::kUnknown;
   std::string archive_path;
   std::vector<std::string> input_files;
   std::vector<std::string> files_to_extract;

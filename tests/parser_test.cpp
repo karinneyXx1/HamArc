@@ -15,7 +15,7 @@ TEST(ParserTest, BasicCreateOperation) {
   ProgramOptions opts =
       CommandLineParser::Parse(argc, const_cast<char**>(argv));
 
-  EXPECT_EQ(opts.operation, Operation::CREATE);
+  EXPECT_EQ(opts.operation, Operation::kCreate);
   EXPECT_EQ(opts.archive_path, "test.haf");
   EXPECT_EQ(opts.input_files.size(), 2);
   EXPECT_EQ(opts.input_files[0], "file1.txt");
@@ -29,7 +29,7 @@ TEST(ParserTest, ListOperation) {
   ProgramOptions opts =
       CommandLineParser::Parse(argc, const_cast<char**>(argv));
 
-  EXPECT_EQ(opts.operation, Operation::LIST);
+  EXPECT_EQ(opts.operation, Operation::kList);
   EXPECT_EQ(opts.archive_path, "archive.haf");
 }
 
@@ -41,7 +41,7 @@ TEST(ParserTest, ExtractOperation) {
   ProgramOptions opts =
       CommandLineParser::Parse(argc, const_cast<char**>(argv));
 
-  EXPECT_EQ(opts.operation, Operation::EXTRACT);
+  EXPECT_EQ(opts.operation, Operation::kExtract);
   EXPECT_EQ(opts.archive_path, "archive.haf");
   EXPECT_EQ(opts.files_to_extract.size(), 2);
   EXPECT_EQ(opts.files_to_extract[0], "file1.txt");
@@ -55,7 +55,7 @@ TEST(ParserTest, AppendOperation) {
   ProgramOptions opts =
       CommandLineParser::Parse(argc, const_cast<char**>(argv));
 
-  EXPECT_EQ(opts.operation, Operation::APPEND);
+  EXPECT_EQ(opts.operation, Operation::kAppend);
   EXPECT_EQ(opts.archive_path, "archive.haf");
   EXPECT_EQ(opts.input_files.size(), 1);
   EXPECT_EQ(opts.input_files[0], "newfile.txt");
@@ -68,7 +68,7 @@ TEST(ParserTest, DeleteOperation) {
   ProgramOptions opts =
       CommandLineParser::Parse(argc, const_cast<char**>(argv));
 
-  EXPECT_EQ(opts.operation, Operation::DELETE);
+  EXPECT_EQ(opts.operation, Operation::kDelete);
   EXPECT_EQ(opts.archive_path, "archive.haf");
   EXPECT_EQ(opts.files_to_delete.size(), 1);
   EXPECT_EQ(opts.files_to_delete[0], "file1.txt");
@@ -82,7 +82,7 @@ TEST(ParserTest, ConcatenateOperation) {
   ProgramOptions opts =
       CommandLineParser::Parse(argc, const_cast<char**>(argv));
 
-  EXPECT_EQ(opts.operation, Operation::CONCATENATE);
+  EXPECT_EQ(opts.operation, Operation::kConcatenate);
   EXPECT_EQ(opts.archive_path, "arch1.haf");
   EXPECT_EQ(opts.other_archive_path, "arch2.haf");
   EXPECT_EQ(opts.output_archive_path, "combined.haf");
