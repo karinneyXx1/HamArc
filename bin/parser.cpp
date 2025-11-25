@@ -1,9 +1,13 @@
 #include "parser.h"
 
 #include <cmath>
+#include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <iostream>
 #include <stdexcept>
+#include <string>
+#include <vector>
 
 namespace hamarc {
 void CommandLineParser::ShowHelp() {
