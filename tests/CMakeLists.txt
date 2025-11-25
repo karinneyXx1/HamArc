@@ -21,7 +21,9 @@ add_executable(
     ../bin/util.cpp   
     ../bin/parser.cpp  
      ../bin/ArchiveApp.cpp  
+     parser_test.cpp
     test_archiver.cpp
+    hamming_test.cpp
    #test_archiver_custom.cpp
 )
 

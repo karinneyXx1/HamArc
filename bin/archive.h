@@ -35,7 +35,7 @@ struct FileHeader {
 struct HafHeader {
   uint32_t version = 1;
   size_t file_count = 0;
-  uint8_t hamming_data_bits = 32;
+  uint8_t hamming_data_bits = 8;
   bool hamming_use_global_parity = true;
 };
 

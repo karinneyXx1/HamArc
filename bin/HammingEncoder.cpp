@@ -13,6 +13,15 @@ using CodeBlock = std::uint64_t;
 
 namespace {
 
+bool ComputeParity64(CodeBlock x) {
+  bool parity = false;
+  while (x) {
+    parity ^= (x & 1);
+    x >>= 1;
+  }
+  return parity;
+}
+
 CodeBlock FastEncodeBlock(BitBlock data, uint8_t k, uint8_t r, uint8_t n,
                           bool global_parity) {
   CodeBlock code = 0;
@@ -40,16 +49,7 @@ CodeBlock FastEncodeBlock(BitBlock data, uint8_t k, uint8_t r, uint8_t n,
   }
 
   if (global_parity) {
-#ifdef __GNUG__
-    bool p0 = __builtin_parityll(code);
-#else
-    CodeBlock tmp = code;
-    bool p0 = false;
-    while (tmp) {
-      p0 ^= (tmp & 1);
-      tmp >>= 1;
-    }
-#endif
+    bool p0 = ComputeParity64(code);
     code = (code & ~CodeBlock(1)) | CodeBlock(p0);
   }
 
@@ -75,15 +75,7 @@ std::pair<BitBlock, bool> FastDecodeBlock(CodeBlock code, uint8_t k, uint8_t r,
 
   bool global_p = false;
   if (global_parity) {
-#ifdef __GNUG__
-    global_p = __builtin_parityll(code);
-#else
-    CodeBlock tmp = code;
-    while (tmp) {
-      global_p ^= (tmp & 1);
-      tmp >>= 1;
-    }
-#endif
+    global_p = ComputeParity64(code);
   }
 
   bool success = true;
