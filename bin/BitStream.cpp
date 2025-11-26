@@ -1,5 +1,7 @@
 #include "BitStream.h"
 
+#include "fstream"
+
 namespace hamarc {
 
 BitStream::BitStream(std::ifstream* input)

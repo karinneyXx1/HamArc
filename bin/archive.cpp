@@ -1,19 +1,18 @@
 #include "archive.h"
 
-#include <sys/stat.h>
-
 #include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <ios>
 #include <iostream>
 #include <string>
 #include <vector>
 
 #include "HammingEncoder.h"
 #include "util.h"
-
 namespace hamarc {
 ArchiveError Archive::Create(const std::vector<std::string>& input_files,
                              uint8_t data_bits, bool use_global_parity) {

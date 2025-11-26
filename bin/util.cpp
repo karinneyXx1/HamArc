@@ -2,6 +2,7 @@
 
 #include <sys/stat.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -193,8 +194,8 @@ ArchiveError ProcessSingleFile(const std::string& current_file_path,
     return ArchiveError::kCannotOpenTempFile;
   }
 
-  const size_t kMaxEncodedBufferSize = 8192;
-  char temp_buffer[kMaxEncodedBufferSize];
+  size_t max_encoded_buffer_size = 8192;
+  char temp_buffer[max_encoded_buffer_size];
   bool success = true;
 
   while (temp_file_read.read(temp_buffer, sizeof(temp_buffer)) ||
@@ -232,8 +233,8 @@ ArchiveError ExtractSingleFile(std::ifstream& archive_file,
   if (!temp_file.is_open()) {
     return ArchiveError::kCannotCreateTempFile;
   }
-  size_t kMaxEncodedBufferSize = 8192;
-  char buffer[kMaxEncodedBufferSize];
+  size_t max_encoded_buffer_size = 8192;
+  char buffer[max_encoded_buffer_size];
   size_t bytes_remaining = entry.encoded_file_size;
 
   while (bytes_remaining > 0) {
@@ -313,8 +314,8 @@ ArchiveError CopyFileBetweenArchives(const FileHeader& entry,
   output_archive.seekp(static_cast<std::streamoff>(data_position));
   input_archive.seekg(static_cast<std::streamoff>(entry.file_data_offset));
 
-  size_t kMaxEncodedBufferSize = 8192;
-  char buffer[kMaxEncodedBufferSize];
+  size_t max_encoded_buffer_size = 8192;
+  char buffer[max_encoded_buffer_size];
   size_t remaining = entry.encoded_file_size;
   bool success = true;
 
