@@ -2,15 +2,9 @@
 
 #include <gtest/gtest.h>
 
-#include <cstdint>
 #include <cstdlib>
 #include <cstring>
-#include <filesystem>
-#include <fstream>
-#include <ios>
-#include <iostream>
-#include <sstream>
-#include <string>
+#include <stdexcept>
 #include <vector>
 namespace hamarc {
 

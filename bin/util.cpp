@@ -193,7 +193,7 @@ ArchiveError ProcessSingleFile(const std::string& current_file_path,
     return ArchiveError::kCannotOpenTempFile;
   }
 
-  size_t kMaxEncodedBufferSize = 8192;
+  const size_t kMaxEncodedBufferSize = 8192;
   char temp_buffer[kMaxEncodedBufferSize];
   bool success = true;
 
