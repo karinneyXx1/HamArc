@@ -1,13 +1,17 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <filesystem>
 #include <fstream>
+#include <ios>
+#include <iterator>
+#include <string>
+#include <vector>
 
-#include "HammingEncoder.h"
 #include "archive.h"
-#include "util.h"
 
 namespace hamarc {
 namespace {
