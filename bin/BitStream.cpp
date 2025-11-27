@@ -9,7 +9,7 @@
 namespace hamarc {
 
 BitStream::BitStream(std::ifstream* input)
-    : mode_(Mode::Read),
+    : mode_(Mode::kRead),
       in_stream_(input),
       out_stream_(nullptr),
       read_buffer_(0),
@@ -20,7 +20,7 @@ BitStream::BitStream(std::ifstream* input)
       in_buf_size_(0) {}
 
 BitStream::BitStream(std::ofstream* output)
-    : mode_(Mode::Write),
+    : mode_(Mode::kWrite),
       in_stream_(nullptr),
       out_stream_(output),
       read_buffer_(0),
@@ -44,7 +44,7 @@ bool BitStream::RefillBuffer() {
 }
 
 bool BitStream::ReadBit(bool& out_bit) {
-  EnsureMode(Mode::Read);
+  EnsureMode(Mode::kRead);
 
   if (read_bit_pos_ >= 8) {
     if (in_buf_pos_ >= in_buf_size_) {
@@ -60,7 +60,7 @@ bool BitStream::ReadBit(bool& out_bit) {
 }
 
 bool BitStream::ReadBits(std::vector<bool>& out_bits, size_t count) {
-  EnsureMode(Mode::Read);
+  EnsureMode(Mode::kRead);
 
   out_bits.clear();
   out_bits.reserve(count);
@@ -82,7 +82,7 @@ void BitStream::FlushByte() {
 }
 
 void BitStream::WriteBit(bool bit) {
-  EnsureMode(Mode::Write);
+  EnsureMode(Mode::kWrite);
   write_buffer_ = (write_buffer_ << 1) | (bit ? 1 : 0);
   write_bit_pos_++;
   if (write_bit_pos_ == 8) {
@@ -95,7 +95,7 @@ void BitStream::WriteBits(const std::vector<bool>& bits) {
 }
 
 void BitStream::Flush() {
-  EnsureMode(Mode::Write);
+  EnsureMode(Mode::kWrite);
 
   if (write_bit_pos_ > 0) {
     write_buffer_ <<= (8 - write_bit_pos_);
