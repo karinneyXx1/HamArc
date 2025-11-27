@@ -38,7 +38,7 @@ void BitStream::EnsureMode(Mode expected) const {
 
 bool BitStream::RefillBuffer() {
   in_buf_size_ =
-      in_stream_->read(reinterpret_cast<char*>(in_buffer), kBufSize_).gcount();
+      in_stream_->read(reinterpret_cast<char*>(in_buffer_), buf_size_).gcount();
   in_buf_pos_ = 0;
   return in_buf_size_ > 0;
 }
@@ -50,7 +50,7 @@ bool BitStream::ReadBit(bool& out_bit) {
     if (in_buf_pos_ >= in_buf_size_) {
       if (!RefillBuffer()) return false;
     }
-    read_buffer_ = in_buffer[in_buf_pos_++];
+    read_buffer_ = in_buffer_[in_buf_pos_++];
     read_bit_pos_ = 0;
   }
 

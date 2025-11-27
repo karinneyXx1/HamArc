@@ -24,7 +24,7 @@ add_executable(
      parser_test.cpp
     test_archiver.cpp
     hamming_test.cpp
-   #test_archiver_custom.cpp
+   test_archiver_custom.cpp
 )
 
 

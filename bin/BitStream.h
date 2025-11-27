@@ -32,8 +32,8 @@ class BitStream {
   uint8_t write_buffer_;
   int write_bit_pos_;
 
-  static constexpr size_t kBufSize_ = 4096;
-  uint8_t in_buffer[kBufSize_];
+  static constexpr size_t buf_size_ = 4096;
+  uint8_t in_buffer_[buf_size_];
   size_t in_buf_pos_;
   size_t in_buf_size_;
 

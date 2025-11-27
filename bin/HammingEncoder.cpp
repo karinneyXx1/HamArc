@@ -2,6 +2,9 @@
 
 #include <cstdint>
 #include <cstring>
+#include <fstream>
+#include <stdexcept>
+#include <utility>
 #include <vector>
 
 #include "BitStream.h"
@@ -265,22 +268,22 @@ bool HammingEncoder::EncodeFile(std::ifstream& input, std::ofstream& output,
     return true;
   }
 
-  const size_t kBufferSize = 128 * 1024;
-  std::vector<uint8_t> output_buffer(kBufferSize);
+  const size_t buffer_size = 128 * 1024;
+  std::vector<uint8_t> output_buffer(buffer_size);
   size_t output_bit_pos = 0;
 
   BitStream bit_stream_input(&input);
   last_block_bits = 0;
 
-  auto WriteToBuffer = [&](CodeBlock code_block, int num_bits) {
+  auto write_to_buffer = [&](CodeBlock code_block, int num_bits) {
     for (int i = num_bits - 1; i >= 0; --i) {
       bool bit = (code_block >> i) & 1;
 
-      if (output_bit_pos >= kBufferSize * 8) {
+      if (output_bit_pos >= buffer_size * 8) {
         output.write(reinterpret_cast<const char*>(output_buffer.data()),
-                     kBufferSize);
+                     buffer_size);
         output_bit_pos = 0;
-        std::memset(output_buffer.data(), 0, kBufferSize);
+        std::memset(output_buffer.data(), 0, buffer_size);
       }
 
       size_t byte_idx = output_bit_pos / 8;
@@ -315,7 +318,7 @@ bool HammingEncoder::EncodeFile(std::ifstream& input, std::ofstream& output,
     CodeBlock code_block =
         FastEncodeBlock(data_block, k_, r_, n_, global_parity_enabled_);
 
-    WriteToBuffer(code_block, n_);
+    write_to_buffer(code_block, n_);
 
     if (last_block_bits > 0) {
       break;
@@ -383,8 +386,8 @@ std::pair<bool, size_t> HammingEncoder::DecodeFile(
     return {true, total_corrected_errors};
   }
 
-  const size_t kBufferSize = 128 * 1024;
-  std::vector<uint8_t> output_buffer(kBufferSize);
+  const size_t buffer_size = 128 * 1024;
+  std::vector<uint8_t> output_buffer(buffer_size);
   size_t output_bit_pos = 0;
 
   BitStream bit_stream_input(&input);
@@ -395,11 +398,11 @@ std::pair<bool, size_t> HammingEncoder::DecodeFile(
     for (size_t i = 0; i < bits_to_write; ++i) {
       bool bit = (data_block >> (k_ - 1 - i)) & 1;
 
-      if (output_bit_pos >= kBufferSize * 8) {
+      if (output_bit_pos >= buffer_size * 8) {
         output.write(reinterpret_cast<const char*>(output_buffer.data()),
-                     kBufferSize);
+                     buffer_size);
         output_bit_pos = 0;
-        std::memset(output_buffer.data(), 0, kBufferSize);
+        std::memset(output_buffer.data(), 0, buffer_size);
       }
 
       size_t byte_idx = output_bit_pos / 8;
