@@ -1,57 +1,61 @@
 #include "BitStream.h"
 
+#include <cstddef>
+#include <stdexcept>
+#include <vector>
+
 #include "fstream"
 
 namespace hamarc {
 
 BitStream::BitStream(std::ifstream* input)
-    : mode(Mode::Read),
-      in_stream(input),
-      out_stream(nullptr),
-      read_buffer(0),
-      read_bit_pos(8),
-      write_buffer(0),
-      write_bit_pos(0),
-      in_buf_pos(0),
-      in_buf_size(0) {}
+    : mode_(Mode::Read),
+      in_stream_(input),
+      out_stream_(nullptr),
+      read_buffer_(0),
+      read_bit_pos_(8),
+      write_buffer_(0),
+      write_bit_pos_(0),
+      in_buf_pos_(0),
+      in_buf_size_(0) {}
 
 BitStream::BitStream(std::ofstream* output)
-    : mode(Mode::Write),
-      in_stream(nullptr),
-      out_stream(output),
-      read_buffer(0),
-      read_bit_pos(8),
-      write_buffer(0),
-      write_bit_pos(0),
-      in_buf_pos(0),
-      in_buf_size(0) {}
+    : mode_(Mode::Write),
+      in_stream_(nullptr),
+      out_stream_(output),
+      read_buffer_(0),
+      read_bit_pos_(8),
+      write_buffer_(0),
+      write_bit_pos_(0),
+      in_buf_pos_(0),
+      in_buf_size_(0) {}
 
 void BitStream::EnsureMode(Mode expected) const {
-  if (mode != expected) {
-    throw std::runtime_error("BitStream: wrong mode (read/write mismatch)");
+  if (mode_ != expected) {
+    throw std::runtime_error("BitStream: wrong mode_ (read/write mismatch)");
   }
 }
 
 bool BitStream::RefillBuffer() {
-  in_buf_size =
-      in_stream->read(reinterpret_cast<char*>(in_buffer), kBufSize).gcount();
-  in_buf_pos = 0;
-  return in_buf_size > 0;
+  in_buf_size_ =
+      in_stream_->read(reinterpret_cast<char*>(in_buffer), kBufSize_).gcount();
+  in_buf_pos_ = 0;
+  return in_buf_size_ > 0;
 }
 
 bool BitStream::ReadBit(bool& out_bit) {
   EnsureMode(Mode::Read);
 
-  if (read_bit_pos >= 8) {
-    if (in_buf_pos >= in_buf_size) {
+  if (read_bit_pos_ >= 8) {
+    if (in_buf_pos_ >= in_buf_size_) {
       if (!RefillBuffer()) return false;
     }
-    read_buffer = in_buffer[in_buf_pos++];
-    read_bit_pos = 0;
+    read_buffer_ = in_buffer[in_buf_pos_++];
+    read_bit_pos_ = 0;
   }
 
-  out_bit = (read_buffer >> (7 - read_bit_pos)) & 1;
-  read_bit_pos++;
+  out_bit = (read_buffer_ >> (7 - read_bit_pos_)) & 1;
+  read_bit_pos_++;
   return true;
 }
 
@@ -72,16 +76,16 @@ bool BitStream::ReadBits(std::vector<bool>& out_bits, size_t count) {
 }
 
 void BitStream::FlushByte() {
-  out_stream->put(static_cast<char>(write_buffer));
-  write_buffer = 0;
-  write_bit_pos = 0;
+  out_stream_->put(static_cast<char>(write_buffer_));
+  write_buffer_ = 0;
+  write_bit_pos_ = 0;
 }
 
 void BitStream::WriteBit(bool bit) {
   EnsureMode(Mode::Write);
-  write_buffer = (write_buffer << 1) | (bit ? 1 : 0);
-  write_bit_pos++;
-  if (write_bit_pos == 8) {
+  write_buffer_ = (write_buffer_ << 1) | (bit ? 1 : 0);
+  write_bit_pos_++;
+  if (write_bit_pos_ == 8) {
     FlushByte();
   }
 }
@@ -93,8 +97,8 @@ void BitStream::WriteBits(const std::vector<bool>& bits) {
 void BitStream::Flush() {
   EnsureMode(Mode::Write);
 
-  if (write_bit_pos > 0) {
-    write_buffer <<= (8 - write_bit_pos);
+  if (write_bit_pos_ > 0) {
+    write_buffer_ <<= (8 - write_bit_pos_);
     FlushByte();
   }
 }
