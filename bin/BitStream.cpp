@@ -38,7 +38,7 @@ void BitStream::EnsureMode(Mode expected) const {
 
 bool BitStream::RefillBuffer() {
   in_buf_size_ =
-      in_stream_->read(reinterpret_cast<char*>(in_buffer_), buf_size_).gcount();
+      in_stream_->read(reinterpret_cast<char*>(in_buffer_), kBufSize_).gcount();
   in_buf_pos_ = 0;
   return in_buf_size_ > 0;
 }
